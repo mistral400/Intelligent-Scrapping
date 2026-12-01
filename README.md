@@ -1,4 +1,9 @@
 # Intelligent-Scrapping
+
+https://chatgpt.com/s/t_6b0f2c064c7881919a296e600539ea02
+
+
+
 Intelligent scrapping. 
 
 Component_Collector/

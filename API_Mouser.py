@@ -1,10 +1,20 @@
 import requests 
 from bs4 import BeautifulSoup
+import sys
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+from openpyxl import Workbook
+
 
 def get_text_if_not_none(e):
     if e:
         return e.text.strip()
     return None
+
+
+
+
 
 print ("Start")
 
@@ -32,24 +42,52 @@ if response.status_code == 200:
     # titre = soup.find("h1").text
     # print (titre)
 
-    description = get_text_if_not_none(soup.find("span", class_ = "break-all cursor-pointer text-major2"))
-    print(description)
+    titre  = get_text_if_not_none(soup.find("h1", class_ = "text-[20px] font-Bold-600 text-[#1C1F23] leading-[28px] cursor-pointer"))
+    print(titre)    
 
-    # # Ingredients 
-    # div_ingredient = soup.find ("div", class_= "ingredients") 
-    # e_ingredients = div_ingredient.find_all("p")
-    # for e_ingredients in e_ingredients:
-    #     print ("INGREDIENT", e_ingredients.text)
+    information_composant = soup.find_all("span", class_ = "break-all cursor-pointer text-major2")
+    titre_information_composant = soup.find_all("td", class_ = "font-Bold-600 w-[138px] align-top py-[8px]")
 
-    # # Preparations
-    # e_preparation_etape =  soup.find_all("td", class_ = "preparation_etape")
-    # for e_preparation_etape in e_preparation_etape:
-    #     print (e_preparation_etape.text)
+    for info, titre_info in zip(information_composant , titre_information_composant):
+        info = info.text.strip()
+        titre_info = titre_info.text.strip()
+        print(f"{titre_info}   {info}")
+
+
+    valeur_de_colonne = [info.text.strip() for info in information_composant]
+    nom_de_colonne = [titre_info.text.strip() for titre_info in titre_information_composant]
+
+    classeur = Workbook()
+    feuille = classeur.active
+
+
+    feuille.append(nom_de_colonne)
+    feuille.append(valeur_de_colonne)
+
+    classeur.save ("Composant.xlsx")
+
+
+
 
 else:
     print ("Erreur:",response.status_code)
 
 print("==Fin==")
+
+
+
+
+
+# # Ingredients 
+# div_ingredient = soup.find ("div", class_= "ingredients") 
+# e_ingredients = div_ingredient.find_all("p")
+# for e_ingredients in e_ingredients:
+#     print ("INGREDIENT", e_ingredients.text)
+
+# # Preparations
+# e_preparation_etape =  soup.find_all("td", class_ = "preparation_etape")
+# for e_preparation_etape in e_preparation_etape:
+#     print (e_preparation_etape.text)
 
 
 # def extract_product_page_infos (html):
