@@ -2,20 +2,21 @@ import requests
 from bs4 import BeautifulSoup
 import sys
 
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
+from pathlib import Path
 from urllib.parse import urljoin
 import json
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
+from openpyxl.worksheet.table import Table, TableStyleInfo
+
 
 def get_text_if_not_none(e):
     if e:
         return e.text.strip()
     return None
-
-
 
 def telecharger_fichier (url_file, path_file, header=None):
     r = requests.get(url_file, headers=header, stream=True, timeout=30)
@@ -25,8 +26,7 @@ def telecharger_fichier (url_file, path_file, header=None):
             if chunk:
                 f.write(chunk)
 
-
-def recuperer_le_vrai_lien_telecharger_ensuite (faux_lien_pdf, header=None):
+def recuperer_le_vrai_lien_telecharger_ensuite (faux_lien_pdf, path_file, header=None):
     reponse=requests.get(faux_lien_pdf, headers=header)
     reponse.raise_for_status()
     html=reponse.text
@@ -37,8 +37,43 @@ def recuperer_le_vrai_lien_telecharger_ensuite (faux_lien_pdf, header=None):
     vrai_lien=data.get("props", {}).get("pageProps", {}).get("previewPdfUrl")
     if not vrai_lien:
         return print ("Erreur2")
-    return telecharger_fichier (vrai_lien,"Composant.pdf", header=header)
+    return telecharger_fichier (vrai_lien, path_file, header=header)
+
+def creer_la_feuille_exel(val_colonne, nom_colonne):
+    fichier_exel = Path ("Composanto.xlsx")
     
+    if fichier_exel.exists():
+        classeur = load_workbook(fichier_exel)
+    else :
+        classeur = Workbook()
+
+    feuille = classeur.active
+    feuille.title = "Tableau de Composant"
+
+    
+    if feuille.max_row() == 1 and feuille("A1") is None:
+        feuille.append(nom_colonne)
+
+    feuille.append(val_colonne)
+
+#calculer le nombre de colonne et de ligne maximales du tableau
+    derniere_colonne = feuille.get_column_letter(feuille.max_column)
+    derniere_ligne = feuille.max_row
+    plage = f"A1:{derniere_colonne}{derniere_ligne}"
+
+# creer et ajouter le tableau
+    tableau_feuille = Table(displayName="Table", ref = plage)
+    feuille.add_table(tableau_feuille)
+
+# Largeur maximale de chaque colonne 
+    for col in feuille.columns:
+        col_lettre = feuille.get_column_letter(col[0].column)
+        largeur_max = max(len(str((cell.column or "")))for cell in col)
+        feuille.column_dimensions[col_lettre].width = largeur_max + 4
+
+    classeur.save ("Composanto.xlsx")
+
+
 
 print ("Start")
 
@@ -47,53 +82,41 @@ url = "https://www.lcsc.com/fr/product-detail/C1591.html?s_z=n_q_t_capacitor"
 HEADER = {"User-Agent" : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"}
 
 response = requests.get(url, headers=HEADER)
-
-# print("Code HTTP :", response.status_code)
-# print("URL finale :", response.url)
-# print("Type de contenu :", response.headers.get("Content-Type"))
-# print("Début de la réponse :", response.text[:500])
-
 response.encoding = response.apparent_encoding
 
 if response.status_code == 200:
     html = response.text
-    # print (html)
     f = open ("Digikey.html","w",encoding="utf-8")
     f.write(html)
     f.close()
     soup = BeautifulSoup(html, "html5lib")
-    
 
-    # titre  = get_text_if_not_none(soup.find("h1", class_ = "text-[20px] font-Bold-600 text-[#1C1F23] leading-[28px] cursor-pointer"))
-    # print(titre)    
+    titre_information_composant = [
+    "Manufacturer Part",
+    "Reference LCLC",
+    "Size component",
+    "Comment"
+    ]
 
-    # information_composant = soup.find_all("span", class_ = "break-all cursor-pointer text-major2")
-    # titre_information_composant = soup.find_all("td", class_ = "font-Bold-600 w-[138px] align-top py-[8px]")
+    titre  = get_text_if_not_none(soup.find("h1", class_ = "text-[20px] font-Bold-600 text-[#1C1F23] leading-[28px] cursor-pointer"))
+    print(titre)    
+    information_composant = soup.find_all("span", class_ = "break-all cursor-pointer text-major2")
 
-    # for info, titre_info in zip(information_composant , titre_information_composant):
-    #     info = info.text.strip()
-    #     titre_info = titre_info.text.strip()
-    #     print(f"{titre_info}   {info}")
+    for info, titre_info in zip(information_composant , titre_information_composant):
+        info = info.text.strip()
+        print(f"{titre_info} -->  {info}")
 
+    valeur_de_colonne = [info.text.strip() for info in information_composant]
+    nom_de_colonne = [titre_info for titre_info in titre_information_composant]
 
-    # valeur_de_colonne = [info.text.strip() for info in information_composant]
-    # nom_de_colonne = [titre_info.text.strip() for titre_info in titre_information_composant]
-
-    # classeur = Workbook()
-    # feuille = classeur.active
-
-
-    # feuille.append(nom_de_colonne)
-    # feuille.append(valeur_de_colonne)
-
-    # classeur.save ("Composant.xlsx")
-
+    creer_la_feuille_exel()
 
     html_lien = soup.find("a" , class_ = "inline-flex text-primary hover:underline")
+
     if html_lien and html_lien.get("href"):
         lien_pdf = urljoin (url, html_lien.get("href"))
         print (lien_pdf)
-        recuperer_le_vrai_lien_telecharger_ensuite(lien_pdf,header=HEADER)
+        recuperer_le_vrai_lien_telecharger_ensuite(lien_pdf, (f"{titre}.pdf"), header=HEADER)
 
 
 else:
@@ -106,6 +129,11 @@ print("==Fin==")
 
 # https://fr.moonbooks.org/Articles/Obtenir-une-liste-des-liens-dune-page-HTML-en-python/
 
+
+# print("Code HTTP :", response.status_code)
+# print("URL finale :", response.url)
+# print("Type de contenu :", response.headers.get("Content-Type"))
+# print("Début de la réponse :", response.text[:500])
 
 # # Ingredients 
 # div_ingredient = soup.find ("div", class_= "ingredients") 
