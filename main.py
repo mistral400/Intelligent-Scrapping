@@ -12,9 +12,22 @@ if hasattr(sys.stdout, "reconfigure"):
 
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
+import threading
+import time
 
 
 premiere_execution = 1
+liste_valeur_de_colonne = []
+nom_colonne_composant = [
+"Manufacturer Part",
+"Reference LCLC",
+"Size component",
+"Comment"
+]
+lock = threading.Lock()
+semaphore = threading.Semaphore(3)
+HEADER = {"User-Agent" : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"}
+
 
 def get_text_if_not_none(e):
     if e:
@@ -29,20 +42,32 @@ def telecharger_fichier (url_file, path_file, header=None):
             if chunk:
                 f.write(chunk)
 
-def recuperer_le_vrai_lien_telecharger_ensuite (faux_lien_pdf, path_file, header=None):
-    reponse=requests.get(faux_lien_pdf, headers=header)
-    reponse.raise_for_status()
-    html=reponse.text
-    petite_soup=BeautifulSoup(html, "html5lib")
-    data=json.loads(petite_soup.find("script", id="__NEXT_DATA__").string)
-    if not data:
-        return print ("Erreur1")
-    vrai_lien=data.get("props", {}).get("pageProps", {}).get("previewPdfUrl")
-    if not vrai_lien:
-        return print ("Erreur2")
-    return telecharger_fichier (vrai_lien, path_file, header=header)
+def recuperer_le_vrai_lien_telecharger_ensuite (html_lien, titre, header=None):
 
-def creer_la_feuille_exel(val_colonne, nom_colonne):
+# Récuperer le lien des pdf et les telecharger ensuite
+    if html_lien and html_lien.get("href"):
+        lien_pdf = urljoin (url, html_lien.get("href"))
+        print (lien_pdf)
+        dossier_url = Path("PDF")
+        dossier_url.mkdir(parents=True, exist_ok=True)
+        fichier_pdf = dossier_url / f"{titre}.pdf"
+
+        if not fichier_pdf.exists():
+            reponse=requests.get(lien_pdf, headers=header)
+            reponse.raise_for_status()
+            html=reponse.text
+            petite_soup=BeautifulSoup(html, "html5lib")
+            data=json.loads(petite_soup.find("script", id="__NEXT_DATA__").string)
+            if not data:
+                return print ("Erreur1")
+            vrai_lien=data.get("props", {}).get("pageProps", {}).get("previewPdfUrl")
+            if not vrai_lien:
+                return print ("Erreur2")
+            return telecharger_fichier (vrai_lien, fichier_pdf, header=header)
+        else:
+            print(f"Le fichier {titre}.pdf existe déjà")
+
+def creer_la_feuille_exel(liste_valeur_de_colonne, nom_colonne_composant):
     global premiere_execution
 
     fichier_exel = Path("Composanto.xlsx")
@@ -57,16 +82,17 @@ def creer_la_feuille_exel(val_colonne, nom_colonne):
     # Ajouter les en-têtes uniquement si la feuille est vide
     if premiere_execution == 1:
         feuille.delete_rows(1, amount=feuille.max_row)
-        feuille.append(nom_colonne)
+        feuille.append(nom_colonne_composant)
         premiere_execution = 0
 
 #    if feuille.max_row == 1 and feuille["A1"].value is None:
         
 
     # Ajouter la ligne de valeurs
-    feuille.append(val_colonne)
+    for val_colonne in liste_valeur_de_colonne:
+        feuille.append(val_colonne)
 
-    # Calculer la plage actuelle du tableau (nécessite au moins en-tête + 1 ligne)
+    # Calculer la plage actuelle du tableau
     if feuille.max_row >= 2 and feuille.max_column >= 1:
         derniere_colonne = get_column_letter(feuille.max_column)
         derniere_ligne = feuille.max_row
@@ -86,7 +112,7 @@ def creer_la_feuille_exel(val_colonne, nom_colonne):
         else:
             feuille.tables[nom_tableau].ref = plage
 
-    # Ajuster la largeur de chaque colonne selon le contenu réel des cellules
+    # Ajuster la largeur de chaque colonne selon le contenu des cellules
     for col in feuille.columns:
         col_lettre = get_column_letter(col[0].column)
         largeur_max = max(len(str(cell.value or "")) for cell in col)
@@ -95,75 +121,83 @@ def creer_la_feuille_exel(val_colonne, nom_colonne):
     classeur.save(fichier_exel)
     classeur.close()
 
+def extraire_les_informations(soup):
 
+# Recuperer les information rechercher                
+    information_composant = soup.find_all("span", class_ = "break-all cursor-pointer text-major2")
+
+# Creer des liste d'info et les placer dans la feuille exel
+    valeur_de_colonne = [info.text.strip() for info in information_composant]
+    with lock:
+        liste_valeur_de_colonne.append(valeur_de_colonne)
+
+x=0
+thread_info = []
+thread_telechargement = []
 
 print ("Start")
 
+# Pour chaque url du fichier lien.txt
 with open("liens.txt", "r", encoding="utf-8") as fichier:
     for ligne in fichier:
         url = ligne.strip()
         if url:
             print(url)
+            with semaphore:
+                # Faire une requette .get 
+                response = requests.get(url, headers=HEADER)
+                response.encoding = response.apparent_encoding
+                time.sleep(0.25)
+                x+=1
+                # Si la requette est accepter...
+                if response.status_code == 200:
+                    html = response.text
+                    soup = BeautifulSoup(html, "html5lib")
 
-            HEADER = {"User-Agent" : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"}
+                    t = threading.Thread(
+                        target=extraire_les_informations, 
+                        args = (soup,), 
+                        name= f"Thread_extraction_info {x}")
+                    
+                    t.start()
+                    thread_info.append(t)
+                    titre  = get_text_if_not_none(soup.find("h1", class_ = "text-[20px] font-Bold-600 text-[#1C1F23] leading-[28px] cursor-pointer"))
+                    html_lien = soup.find("a" , class_ = "inline-flex text-primary hover:underline")
 
-            response = requests.get(url, headers=HEADER)
-            response.encoding = response.apparent_encoding
+                    t2 = threading.Thread(
+                        target=recuperer_le_vrai_lien_telecharger_ensuite, 
+                        args = (html_lien, titre,), 
+                        kwargs = {"header" : HEADER},  
+                        name= f"Thread_telechargement {x}")
+                    
+                    t2.start()
+                    thread_telechargement.append(t2)
 
-            if response.status_code == 200:
-                html = response.text
-                f = open ("Digikey.html","w",encoding="utf-8")
-                f.write(html)
-                f.close()
-                soup = BeautifulSoup(html, "html5lib")
-
-                titre_information_composant = [
-                "Manufacturer Part",
-                "Reference LCLC",
-                "Size component",
-                "Comment"
-                ]
-
-                titre  = get_text_if_not_none(soup.find("h1", class_ = "text-[20px] font-Bold-600 text-[#1C1F23] leading-[28px] cursor-pointer"))
-                print(titre)    
-                information_composant = soup.find_all("span", class_ = "break-all cursor-pointer text-major2")
-
-                for info, titre_info in zip(information_composant , titre_information_composant):
-                    info = info.text.strip()
-                    print(f"{titre_info} --> {info}")
-
-                valeur_de_colonne = [info.text.strip() for info in information_composant]
-                nom_de_colonne = [titre_info for titre_info in titre_information_composant]
-
-                creer_la_feuille_exel(valeur_de_colonne,nom_de_colonne)
-
-                html_lien = soup.find("a" , class_ = "inline-flex text-primary hover:underline")
-
-                if html_lien and html_lien.get("href"):
-                    lien_pdf = urljoin (url, html_lien.get("href"))
-                    print (lien_pdf)
-                    dossier_url = Path("PDF")
-                    dossier_url.mkdir(parents=True, exist_ok=True)
-                    fichier_pdf = dossier_url / f"{titre}.pdf"
-
-                    if not fichier_pdf.exists():
-                        recuperer_le_vrai_lien_telecharger_ensuite(lien_pdf, fichier_pdf, header=HEADER)
-                    else:
-                        print(f"Le fichier {titre}.pdf existe déjà")
-
-            else:
-                print ("Erreur:",response.status_code)
 
     print("==Fin des urls==")
 
+    for tt in thread_info:
+        tt.join()
 
-           
+    creer_la_feuille_exel(liste_valeur_de_colonne,nom_colonne_composant)
+
+    for ttt in thread_telechargement:
+        ttt.join()
+       
 print("==Fin==")
-
 
 
 # https://fr.moonbooks.org/Articles/Obtenir-une-liste-des-liens-dune-page-HTML-en-python/
 
+
+# f = open ("LCSC.html","w",encoding="utf-8")
+# f.write(html)
+# f.close()
+
+# print(titre)
+# for info, titre_info in zip(information_composant , titre_information_composant):
+#     info = info.text.strip()
+#     print(f"{titre_info} --> {info}")
 
 # print("Code HTTP :", response.status_code)
 # print("URL finale :", response.url)
