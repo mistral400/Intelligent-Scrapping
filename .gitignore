@@ -1,0 +1,35 @@
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Registre réseau PIPI
+/pipi
+.pipi*
+*.lock
+
+# Resultats generes
+/PDF/
+/Composanto.xlsx
+/resultats/
+/logs/
+
+# Sauvegardes et integration
+/sauvegarde-originale/
+/integration-collegue/
+*.bak
+*.bak.*
+
+# Fichiers de test
+/test_*
+/test.csv
+/test_dossier/
+
+# macOS
+.DS_Store
+
+# Configuration privee
+.env
+*.pem
