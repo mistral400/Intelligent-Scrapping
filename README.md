@@ -1,152 +1,203 @@
 # Intelligent-Scrapping
 
-https://chatgpt.com/s/t_6b0f2c064c7881919a296e600539ea02
+## Présentation
 
+Intelligent-Scrapping est un système distribué de collecte automatisée de données techniques sur des composants électroniques provenant de LCSC.
 
+Le projet combine la programmation Python, les scripts Bash, les communications réseau et les mécanismes de validation de fichiers sous Linux et macOS.
 
-Intelligent scrapping. 
+Projet réalisé dans le cadre du cours 243-315-LI — Introduction aux systèmes d'exploitation, au Cégep Limoilou.
 
-Component_Collector/
-│
+## Architecture matérielle
+
+| Équipement | Système | Rôle |
+|---|---|---|
+| Raspberry Pi 5 — 8 Go | Raspberry Pi OS / Linux | Scraping et orchestration |
+| MacBook Pro M4 Pro | macOS | Réception et traitement des données |
+
+## Fonctionnalités
+
+- Découverte automatique des machines par diffusion UDP.
+- Identification dynamique des adresses IPv4.
+- Gestion des rôles et détection des déconnexions.
+- Registre réseau JSON PIPI.
+- Protection contre les instances multiples du service de découverte.
+- Vérification des dépendances système et Python.
+- Scraping de composants électroniques.
+- Utilisation de threads et de mécanismes de synchronisation.
+- Génération de fichiers Excel.
+- Téléchargement des datasheets PDF.
+- Collecte des métadonnées des fichiers.
+- Calcul des empreintes SHA-256.
+- Transfert sécurisé par SSH et SCP.
+- Organisation des résultats par session.
+- Vérification distante de l'intégrité des fichiers.
+- Journalisation des exécutions.
+
+## Technologies utilisées
+
+| Technologie | Utilisation |
+|---|---|
+| Bash | Orchestration et automatisation |
+| Python 3 | Scraping et traitement des données |
+| UDP | Découverte réseau |
+| TCP | Transport des communications SSH |
+| SSH | Authentification et commandes distantes |
+| SCP | Transfert de fichiers |
+| JSON | Registre des machines |
+| SHA-256 | Vérification d'intégrité |
+| BeautifulSoup | Analyse HTML |
+| Requests | Requêtes HTTP |
+| OpenPyXL | Génération Excel |
+| Threading | Exécution concurrente |
+
+## Structure du projet
+
+```text
+Intelligent-Scrapping/
+├── README.md
 ├── main.py
-├── composants.csv
-└── scripts/
-    └── lancer.sh
+├── liens.txt
+├── script.sh
+├── pipeline.sh
+├── pipi
+├── script/
+│   ├── verifier.sh
+│   ├── lancer.sh
+│   ├── informations.sh
+│   └── transfert.sh
+├── PDF/
+├── Composanto.xlsx
+├── logs/
+└── resultats/
+```
 
+Les fichiers de résultats, les journaux et le registre PIPI sont générés pendant l'exécution.
 
-Je suis d'accord avec ton principe du 70/30. Je modifierais donc la répartition pour que :
+## Installation
 
-- Le membre A soit principalement responsable de Python, mais réalise aussi une partie du Bash.
-- Le membre B soit principalement responsable de Bash et de Linux, mais réalise aussi une partie de Python.
-- Les deux puissent travailler indépendamment dès le début, avec des fichiers de test et des formats définis à l'avance.
+Installer les dépendances sur le Raspberry Pi :
 
+```bash
+sudo apt update
 
+sudo apt install -y \
+    python3 \
+    python3-requests \
+    python3-bs4 \
+    python3-html5lib \
+    python3-openpyxl \
+    openssh-client \
+    coreutils
+```
 
-Et surtout, on ne va pas forcer Bash à faire des tâches pour lesquelles Python est naturellement plus adapté.
+Vérifier l'environnement :
 
-# **1. Répartition selon les forces de chaque langage**
+```bash
+bash script/verifier.sh
+```
 
-## **Membre A — Développement Python**
+Le Mac doit avoir le service de connexion à distance SSH activé. Une authentification SSH par clé doit être configurée et la clé d'hôte doit être approuvée.
 
-70 % Python · 30 % Bash
+## Utilisation
 
-Son objectif est de construire le programme qui communique avec Mouser et traite les informations.
+### 1. Démarrer la découverte sur le Mac
 
-**Python — Travail principal**
+```bash
+cd ~/Code/Intelligent-Scrapping
+bash script.sh ia
+```
 
-1. Connexion à l'API Mouser.
-2. Recherche des composants par référence.
-3. Extraction des informations utiles (fabricant, MPN, numéro Mouser, description, URL PDF).
-4. Création et mise à jour du fichier CSV.
-5. Téléchargement des PDF.
-6. Vérification simple des données reçues.
+### 2. Démarrer la découverte sur le Raspberry Pi
 
-**Bash — Travail secondaire**
+```bash
+cd ~/Intelligent-Scrapping
+bash script.sh scraping
+```
 
-1. Créer un script pour lancer le programme Python.
-2. Créer un script pour vérifier la présence des fichiers nécessaires.
-3. Créer un script pour effectuer une sauvegarde locale du CSV.
+### 3. Exécuter le pipeline
 
+Dans un deuxième terminal sur le Raspberry Pi :
 
-## **Membre B — Administration Linux et automatisation Bash**
+```bash
+cd ~/Intelligent-Scrapping
+chmod +x pipeline.sh
+./pipeline.sh
+```
 
-70 % Bash · 30 % Python
+## Étapes du pipeline
 
-Son objectif est de construire l'environnement Linux et les mécanismes d'automatisation qui entourent le programme.
+1. Vérification des dépendances.
+2. Validation de l'état du réseau.
+3. Exécution du programme Python.
+4. Validation des résultats Excel et PDF.
+5. Collecte des fichiers et métadonnées.
+6. Génération et vérification locale des empreintes SHA-256.
+7. Transfert des résultats vers le Mac.
+8. Vérification distante des empreintes SHA-256.
 
-**Bash — Travail principal**
+Chaque session possède un identifiant composé de la date, de l'heure et du PID du processus.
 
-1. Préparer automatiquement les dossiers du projet.
-2. Installer et vérifier les dépendances Python.
-3. Créer un script de lancement automatique.
-4. Planifier l'exécution périodique avec `cron`.
-5. Gérer les journaux d'exécution avec les redirections (`>`, `>>`, `2>`).
-6. Transférer les fichiers vers un ordinateur distant avec SSH et `rsync`.
-7. Créer un script de sauvegarde et de restauration.
-8. Gérer l'arrêt propre du programme et éviter plusieurs lancements simultanés.
+## Résultats expérimentaux
 
-**Python — Travail secondaire**
+Test réalisé le 8 décembre 2026 sur un Raspberry Pi 5.
 
-1. Créer un petit programme qui vérifie les PDF téléchargés.
-2. Vérifier leur extension, leur signature `%PDF` et leur taille.
-3. Produire un petit rapport indiquant les fichiers valides et invalides.
+| Mesure | Résultat observé |
+|---|---:|
+| Durée du scraping isolé | 5,545 s |
+| Durée du pipeline initial | 13 s |
+| Composants récupérés | 4/4 |
+| Datasheets téléchargées | 4/4 |
+| Fichiers Excel générés | 1 |
+| Volume des PDF | Environ 11 Mio |
+| Vérifications SHA-256 locales | 6/6 |
 
-Ce dernier module est indépendant du collecteur : il peut fonctionner avec n'importe quel dossier de PDF de test.
+Ces mesures correspondent à la version initiale du pipeline à sept étapes. Les performances de la version incluant la vérification distante doivent être mesurées séparément.
 
-# **2. Le travail des deux membres peut commencer simultanément**
+## Organisation des résultats
 
-C'est le point le plus important. On va utiliser des fichiers de test pour éviter toute dépendance.
+Les résultats sont transmis dans un dossier unique sur le Mac :
 
-**Au départ : deux environnements indépendants**
+```text
+~/Intelligent-Scrapping/resultats/<SESSION>/
+├── Composanto.xlsx
+├── informations.txt
+├── SHA256SUMS.txt
+└── PDF/
+```
 
-**A — Python**
+Les journaux d'exécution sont conservés localement sur le Raspberry Pi dans le dossier `logs/`.
 
-- API simulée avec JSON
-- Création du CSV
-- Téléchargement avec URL de test
-- Scripts Bash de lancement
+## Sécurité et limitations
 
-**B — Bash**
+Les transferts utilisent SSH avec authentification par clé. Les empreintes SHA-256 permettent de détecter les modifications ou corruptions des fichiers après leur transfert.
 
-- Arborescence de dossiers
-- Installation des dépendances
-- Journaux de test
-- Transfert de fichiers fictifs
-- Vérificateur PDF Python
+La découverte UDP est destinée à un réseau local de confiance. Elle ne constitue pas un mécanisme d'authentification cryptographique.
 
-**Intégration**
+Le scraping dépend de la disponibilité de LCSC et de la stabilité de sa structure HTML.
 
-Les deux modules sont réunis sur le Raspberry Pi.
+## Répartition du travail
 
-## **3. Répartition détaillée des tâches**
+### Matisse Rhéaume-Viale
 
-Voici comment je répartirais concrètement les responsabilités :
+- Administration Linux.
+- Programmation Bash.
+- Communications réseau.
+- Découverte automatique des machines.
+- Gestion des fichiers et métadonnées.
+- Transferts SSH/SCP.
+- Vérification d'intégrité.
+- Orchestration et intégration du système.
 
-| Fonctionnalité                 | Responsable | Participation |
-| ------------------------------ | ----------- | ------------- |
-| Connexion API Mouser           | A           | B : 30 %      |
-| Recherche de composants        | A           | B : 30 %      |
-| Création CSV                   | A           | B : 30 %      |
-| Téléchargement PDF             | A           | B : 30 %      |
-| Préparation Linux              | B           | A : 30 %      |
-| Automatisation Bash            | B           | A : 30 %      |
-| Planification `cron`           | B           | A : 30 %      |
-| Synchronisation SSH/rsync      | B           | A : 30 %      |
-| Vérification des PDF en Python | B           | A : 30 %      |
-| Tests et intégration           | Les deux    | Les deux      |
+### Collaborateur
 
-La colonne « participation » signifie que le deuxième membre doit comprendre, tester et modifier une partie de cette fonctionnalité, pas nécessairement refaire tout le travail.
+- Développement Python.
+- Scraping des composants.
+- Extraction des informations techniques.
+- Programmation multithread.
+- Génération Excel.
+- Téléchargement des datasheets.
 
-## **4. Les scripts Bash que le membre B pourrait réaliser**
+## Contexte pédagogique
 
-Voici les quatre scripts principaux que je retiendrais :
-
-| Script        | Fonction                                                             |
-| ------------- | -------------------------------------------------------------------- |
-| `setup.sh`    | Préparer les dossiers et installer les dépendances.                  |
-| `launch.sh`   | Lancer le collecteur Python et enregistrer les journaux.             |
-| `schedule.sh` | Configurer l'exécution automatique avec `cron`.                      |
-| `sync.sh`     | Transférer les CSV et PDF vers un ordinateur distant avec SSH/rsync. |
-
-Le membre B devra aussi comprendre les commandes Linux utilisées, les permissions, les chemins, les processus et les redirections.
-
-Cela représente un vrai travail d'administration et d'automatisation Linux, et pas simplement quelques commandes pour lancer Python.
-
-## **5. Le fonctionnement final**
-
-1. Le Raspberry Pi démarre et son environnement est préparé.
-2. Bash lance le programme Python.
-3. Python interroge Mouser et récupère les composants.
-4. Python enregistre les informations dans `composants.csv` et télécharge les PDF.
-5. Le vérificateur Python contrôle les fichiers.
-6. Bash conserve les journaux et synchronise les résultats avec l'ordinateur distant.
-
-Les deux langages ont donc des responsabilités réelles et complémentaires.
-
-- **Python :** programmation, requêtes HTTP, API, traitement JSON, manipulation de fichiers et téléchargement.
-- **Bash/Linux :** système de fichiers, processus, permissions, automatisation, planification, réseau et SSH.
-
-Et surtout, vous n'avez pas besoin de construire une architecture logicielle énorme.
-
-**Une dernière chose que je recommande :** faites une revue croisée à chaque étape. A doit être capable d'expliquer les scripts Bash de B, et B doit être capable d'expliquer le fonctionnement du collecteur Python de A. C'est exactement ce qui permettra de respecter ton objectif des 70/30 sans transformer le projet en deux travaux complètement séparés.
-
+Ce projet met en application les concepts de processus, de threads, de synchronisation, de systèmes de fichiers, de permissions, de communications réseau et d'automatisation étudiés dans le cours d'introduction aux systèmes d'exploitation.
