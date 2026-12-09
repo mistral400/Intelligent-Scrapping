@@ -14,7 +14,7 @@ _echo_message() {
         i=1; while [ "$i" -lt "$level" ]; do prefix="$prefix  "; i=$((i + 1)); done
         if [ "$last" = 1 ]; then prefix="${prefix}└─ "; else prefix="${prefix}├─ "; fi
     fi
-    if _echo_tty; then
+    if [ "${ECHO_COLOR:-auto}" = 1 ] || { [ "${ECHO_COLOR:-auto}" != 0 ] && _echo_tty; }; then
         if [ "$kind" = detail ]; then
             printf '%s\033[38;2;%sm%s %s\033[0m\n' "$prefix" "$rgb" "$symbol" "$text"
         else
