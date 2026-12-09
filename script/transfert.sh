@@ -1,7 +1,8 @@
 #!/usr/bin/bash
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
-# ===== Configuration =====
+# config hardcodé pour le projet
+# +potentiellement le rendre non hard codé pour plus tard
 MAC_USER="matisserheaume-viale"
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 PROJET_DIR=$(dirname "$SCRIPT_DIR")
@@ -43,20 +44,20 @@ echo_detail "Adresse IP du Mac detectee : $MAC_IP"
 PORT=22
 DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
 
-# ===== 1. Vérifier le nombre d'arguments =====
+# Vérifier le nombre d'arguments
 if [ $# -ne 1 ]; then
     echo_error "Erreur : vous devez fournir exactement 1 fichier ou dossier"
     echo_detail "Usage : ./transfert.sh nom_fichier"
     exit 1
 fi
 
-# ===== 2. Vérifier l'existence =====
+# Questions existentielle
 if [ ! -e "$1" ]; then
     echo_error "Erreur : l'élément '$1' n'existe pas"
     exit 1
 fi
 
-# ===== 3. Nom sans chemin + vérifier fichier ou dossier =====
+# Nom sans chemin + vérifier fichier ou dossier 
 NOM=$(basename "$1")
 if [ -f "$1" ]; then
     TYPE="fichier"
@@ -79,7 +80,7 @@ fi
 
 case "$DEST" in *[!a-zA-Z0-9_./~\-]*) echo_error "Destination distante invalide"; exit 1 ;; esac
 
-# ===== 4. Vérifier la connexion SSH + créer la destination =====
+# Vérifier la connexion SSH + créer la destination 
 if ssh -o BatchMode=yes -o ConnectTimeout=5 -p "$PORT" -T "$MAC_USER@$MAC_IP" "mkdir -p $DEST && echo OK" > /dev/null 2>&1; then
     echo_success "Connexion SSH : OK"
 else
@@ -87,10 +88,10 @@ else
     exit 1
 fi
 
-# ===== 5. Cible construite à partir des variables =====
+# Cible construite à partir des variables
 CIBLE="${MAC_USER}@${MAC_IP}:${DEST}"
 
-# ===== 6. Transférer : SOURCE -> DESTINATION =====
+# Transférer : SOURCE -> DESTINATION
 echo_info "Transfert en cours..."
 if [ "$TYPE" = "dossier" ]; then
     scp -r -P "$PORT" -o BatchMode=yes -o ConnectTimeout=5 "$1" "$CIBLE"
@@ -98,7 +99,7 @@ else
     scp -P "$PORT" -o BatchMode=yes -o ConnectTimeout=5 "$1" "$CIBLE"
 fi
 
-# ===== 7. Vérifier le résultat =====
+# Vérifier le résultat
 if [ $? -eq 0 ]; then
     REPLY=0
     echo_success "Transfert reussi ! ($TYPE transfere vers $DEST)"
@@ -107,5 +108,5 @@ else
     echo_error "Erreur : le transfert a echoue"
 fi
 
-# ===== 8. Message de fin + code de retour =====
+# Message de fin + code de retour
 exit $REPLY
