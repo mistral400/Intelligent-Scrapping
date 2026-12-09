@@ -21,7 +21,7 @@ try:
 
     machines = [
         n for n in registre["nodes"]
-        if n["role"] == "ia"
+        if n["role"] == "receiver"
         and n["status"] == "online"
         and not n.get("self")
     ]
@@ -35,7 +35,7 @@ except (OSError, ValueError, KeyError):
     sys.exit(1)
 PY
 ) || {
-    echo_error "Erreur : machine IA indisponible"
+    echo_error "Erreur : machine réceptrice indisponible"
     exit 1
 }
 
