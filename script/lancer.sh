@@ -22,9 +22,20 @@ echo_detail "Programme : main.py"
 DEBUT=$(date +%s)
 
 # ===== 5. Lancer main.py avec Python 3 =====
-echo_info "Lancement en cours..."
-python3 main.py
-RC=$?
+if _echo_spinner_tty && [ "${ECHO_QUIET_TASK:-1}" = 1 ]; then
+    SCRAPING_LOG=$(mktemp) || exit 1
+
+    ECHO_QUIET_TASK=1 ECHO-SPIN "Scraping en cours..." \
+        bash -c 'python3 main.py > "$1" 2>&1' _ "$SCRAPING_LOG"
+    RC=$?
+
+    cat "$SCRAPING_LOG"
+    rm -f "$SCRAPING_LOG"
+else
+    echo_info "Lancement en cours..."
+    python3 main.py
+    RC=$?
+fi
 
 # ===== 6. Mesurer la fin + calculer la duree =====
 FIN=$(date +%s)

@@ -19,6 +19,8 @@ if [[ -t 1 && ${TERM:-} != dumb ]]; then
 else
     export ECHO_COLOR=0
 fi
+exec 3>&1
+export ECHO_SPINNER_FD=3
 exec > >(tee >(LC_ALL=C sed $'s/\x1b\\[[0-9;]*m//g' >> "logs/$RUN_ID.log")) 2>&1
 
 trap 'echo_error "Pipeline interrompu à la ligne $LINENO"' ERR
