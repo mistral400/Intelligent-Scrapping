@@ -11,9 +11,9 @@ Je suis principalement responsable de la partie Bash, Linux et des communication
 | Machine | Rôle dans PIPI | Utilisation |
 |---|---|---|
 | Raspberry Pi 5 avec Raspberry Pi OS | `scraping` | Exécute le pipeline et prépare les résultats |
-| MacBook Pro avec macOS | `ia` | Se fait découvrir sur le réseau et reçoit les résultats |
+| MacBook Pro avec macOS | `receiver` | Se fait découvrir sur le réseau et reçoit les résultats |
 
-Le rôle `ia` est le nom du nœud récepteur utilisé par PIPI. Le pipeline actuel ne réalise pas d’analyse par intelligence artificielle.
+Le rôle `receiver` identifie le nœud récepteur utilisé par PIPI. Les anciennes identités locales `ia` sont migrées automatiquement. Le pipeline actuel ne réalise pas d’analyse par intelligence artificielle.
 
 ## Comment le projet fonctionne
 
@@ -31,7 +31,7 @@ flowchart TD
     P1[script.sh sur le Pi] <-->|Annonces UDP PIPI| P2[script.sh sur le Mac]
 ```
 
-`script.sh` diffuse régulièrement une annonce UDP qui contient l’identité et le rôle du nœud. Chaque ordinateur conserve son propre registre JSON. Quand les rôles `ia` et `scraping` sont présents une fois chacun, PIPI indique que le réseau est prêt. Les annonces servent à la découverte; les fichiers sont envoyés séparément par SSH/SCP.
+`script.sh` diffuse régulièrement une annonce UDP qui contient l’identité et le rôle du nœud. Chaque ordinateur conserve son propre registre JSON. Quand les rôles `receiver` et `scraping` sont présents une fois chacun, PIPI indique que le réseau est prêt. PIPI affiche les changements d’état avec ECHO. Les annonces servent à la découverte; les fichiers sont envoyés séparément par SSH/SCP.
 
 `pipeline.sh` vérifie les dépendances et le registre, lance le scraping et valide les résultats. Il collecte ensuite les métadonnées, génère les sommes SHA-256, transfère le dossier et vérifie les sommes sur la machine réceptrice. Chaque étape s’appuie sur un code de retour : une erreur arrête le pipeline.
 
@@ -43,7 +43,7 @@ Démarrer PIPI sur le Mac :
 
 ```bash
 cd ~/Code/Intelligent-Scrapping
-bash script.sh ia
+bash script.sh receiver
 ```
 
 Démarrer PIPI sur le Raspberry Pi :
