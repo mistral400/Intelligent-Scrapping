@@ -2,10 +2,10 @@ use std::{env, io::{self, IsTerminal, Write}, process::{Command, ExitCode, Stdio
 
 // Timing adapted from OpenAI Codex, codex-rs/tui/src/motion.rs.
 // Apache-2.0; see LICENSE-CODEX and UPSTREAM.md.
-const INTERVAL: Duration = Duration::from_millis(100);
-const SQUARE: [&str; 4] = ["◰", "◳", "◲", "◱"];
+const INTERVAL: Duration = Duration::from_millis(80);
+const FRAMES: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 fn frame(elapsed: Duration) -> &'static str {
-    SQUARE[(elapsed.as_millis() / INTERVAL.as_millis()) as usize % SQUARE.len()]
+    FRAMES[(elapsed.as_millis() / INTERVAL.as_millis()) as usize % FRAMES.len()]
 }
 fn color_enabled() -> bool {
     env::var_os("NO_COLOR").is_none() && env::var("TERM").unwrap_or_default() != "dumb"
@@ -73,6 +73,6 @@ fn main()->ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test] fn square_cycles(){assert_eq!(frame(Duration::ZERO),"◰");assert_eq!(frame(Duration::from_millis(400)),"◰");}
+    #[test] fn spinner_cycles(){assert_eq!(frame(Duration::ZERO),"⠋");assert_eq!(frame(Duration::from_millis(80)),"⠙");assert_eq!(frame(Duration::from_millis(800)),"⠋");}
     #[test] fn plain_color(){assert_eq!(paint("test",(1,2,3),false),"test");}
 }
