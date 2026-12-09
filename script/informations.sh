@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 #!/usr/bin/bash
 
-echo "8=====D Informations fichier ꓷ=====8"
+echo "===== Informations fichier ====="
 
 if [ $# -ne 1 ]; then
     echo "Erreur : vous devez fournir exactement 1 fichier en argument"
@@ -48,5 +48,5 @@ else
     echo "SHA256 : $(sha256sum "$1")"
 fi
 
-echo "8=====D Finito ꓷ=====8"
+echo "===== Finito ====="
 
