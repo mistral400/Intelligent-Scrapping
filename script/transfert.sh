@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
 # ===== Configuration =====
@@ -39,7 +39,7 @@ PY
     exit 1
 }
 
-echo_detail "Adresse IP du Mac detectee : $MAC_IP"
+echo_detail "Adresse IP du Mac : $MAC_IP" 1
 PORT=22
 DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
 
@@ -66,7 +66,7 @@ else
     echo_error "Erreur : '$1' n'est ni un fichier ni un dossier"
     exit 1
 fi
-echo_detail "Fichier : $NOM"
+echo_detail "Élément : $NOM" 1
 
 # Mode local explicite pour les tests isolés uniquement.
 if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
@@ -90,21 +90,24 @@ fi
 # ===== 5. Cible construite à partir des variables =====
 CIBLE="${MAC_USER}@${MAC_IP}:${DEST}"
 
-# ===== 6. Transférer : SOURCE -> DESTINATION =====
-echo_info "Transfert en cours..."
+# ===== 6. Transférer les fichiers =====
+
+scp_args=(-P "$PORT" -o BatchMode=yes
+          -o StrictHostKeyChecking=yes
+          -o ConnectTimeout=5)
+
 if [ "$TYPE" = "dossier" ]; then
-    scp -r -P "$PORT" -o BatchMode=yes -o ConnectTimeout=5 "$1" "$CIBLE"
-else
-    scp -P "$PORT" -o BatchMode=yes -o ConnectTimeout=5 "$1" "$CIBLE"
+    scp_args+=(-r)
 fi
 
-# ===== 7. Vérifier le résultat =====
-if [ $? -eq 0 ]; then
+if ECHO_QUIET_TASK="${ECHO_QUIET_TASK:-1}" ECHO-SPIN     "Transfert sécurisé des fichiers"     scp "${scp_args[@]}" "$1" "$CIBLE"; then
+
     REPLY=0
-    echo_success "Transfert reussi ! ($TYPE transfere vers $DEST)"
+    echo_detail "Destination : $DEST" 1 1
+
 else
     REPLY=1
-    echo_error "Erreur : le transfert a echoue"
+    echo_error "Erreur : le transfert a échoué"
 fi
 
 # ===== 8. Message de fin + code de retour =====
