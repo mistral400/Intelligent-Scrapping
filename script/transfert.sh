@@ -1,6 +1,5 @@
 #!/usr/bin/bash
-
-echo "8=====D Transfert fichier ꓷ=====8"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
 # ===== Configuration =====
 MAC_USER="matisserheaume-viale"
@@ -36,24 +35,24 @@ except (OSError, ValueError, KeyError):
     sys.exit(1)
 PY
 ) || {
-    echo "Erreur : machine IA indisponible"
+    echo_error "Erreur : machine IA indisponible"
     exit 1
 }
 
-echo "Adresse IP du Mac detectee : $MAC_IP"
+echo_detail "Adresse IP du Mac detectee : $MAC_IP"
 PORT=22
-DEST="~/Intelligent-Scrapping/resultats/"
+DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
 
 # ===== 1. Vérifier le nombre d'arguments =====
 if [ $# -ne 1 ]; then
-    echo "Erreur : vous devez fournir exactement 1 fichier ou dossier"
-    echo "Usage : ./transfert.sh nom_fichier"
+    echo_error "Erreur : vous devez fournir exactement 1 fichier ou dossier"
+    echo_detail "Usage : ./transfert.sh nom_fichier"
     exit 1
 fi
 
 # ===== 2. Vérifier l'existence =====
 if [ ! -e "$1" ]; then
-    echo "Erreur : l'élément '$1' n'existe pas"
+    echo_error "Erreur : l'élément '$1' n'existe pas"
     exit 1
 fi
 
@@ -64,16 +63,27 @@ if [ -f "$1" ]; then
 elif [ -d "$1" ]; then
     TYPE="dossier"
 else
-    echo "Erreur : '$1' n'est ni un fichier ni un dossier"
+    echo_error "Erreur : '$1' n'est ni un fichier ni un dossier"
     exit 1
 fi
-echo "Fichier : $NOM"
+echo_detail "Fichier : $NOM"
+
+# Mode local explicite pour les tests isolés uniquement.
+if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
+    echo_warning "Transfert local de remplacement : SSH/SCP non testés"
+    mkdir -p "$DEST" || exit 1
+    cp -R "$1" "$DEST/" || exit 1
+    echo_success "Transfert local terminé"
+    exit 0
+fi
+
+case "$DEST" in *[!a-zA-Z0-9_./~\-]*) echo_error "Destination distante invalide"; exit 1 ;; esac
 
 # ===== 4. Vérifier la connexion SSH + créer la destination =====
 if ssh -o BatchMode=yes -o ConnectTimeout=5 -p "$PORT" -T "$MAC_USER@$MAC_IP" "mkdir -p $DEST && echo OK" > /dev/null 2>&1; then
-    echo "Connexion SSH : OK"
+    echo_success "Connexion SSH : OK"
 else
-    echo "Erreur : impossible de se connecter au Mac ($MAC_USER@$MAC_IP)"
+    echo_error "Erreur : impossible de se connecter au Mac ($MAC_USER@$MAC_IP)"
     exit 1
 fi
 
@@ -81,7 +91,7 @@ fi
 CIBLE="${MAC_USER}@${MAC_IP}:${DEST}"
 
 # ===== 6. Transférer : SOURCE -> DESTINATION =====
-echo "Transfert en cours..."
+echo_info "Transfert en cours..."
 if [ "$TYPE" = "dossier" ]; then
     scp -r -P "$PORT" -o BatchMode=yes -o ConnectTimeout=5 "$1" "$CIBLE"
 else
@@ -91,12 +101,11 @@ fi
 # ===== 7. Vérifier le résultat =====
 if [ $? -eq 0 ]; then
     REPLY=0
-    echo "Transfert reussi ! ($TYPE transfere vers $DEST)"
+    echo_success "Transfert reussi ! ($TYPE transfere vers $DEST)"
 else
     REPLY=1
-    echo "Erreur : le transfert a echoue"
+    echo_error "Erreur : le transfert a echoue"
 fi
 
 # ===== 8. Message de fin + code de retour =====
-echo "8=====D Finito ꓷ=====8"
 exit $REPLY

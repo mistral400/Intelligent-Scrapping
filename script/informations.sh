@@ -21,16 +21,32 @@ NOM=$(basename "$1")
 echo "Fichier : $NOM"
 
 # Afficher la date de creation
-echo "Creation : $(stat -c %w "$1")"
+if [ "$(uname -s)" = Darwin ]; then
+    echo "Creation : $(stat -f %SB "$1")"
+else
+    echo "Creation : $(stat -c %w "$1")"
+fi
 
 # Afficher la date de derniere modification
-echo "Modification : $(stat -c %y "$1")"
+if [ "$(uname -s)" = Darwin ]; then
+    echo "Modification : $(stat -f %Sm "$1")"
+else
+    echo "Modification : $(stat -c %y "$1")"
+fi
 
 # Afficher la taille en octets
-echo "Taille : $(stat -c %s "$1") octets"
+if [ "$(uname -s)" = Darwin ]; then
+    echo "Taille : $(stat -f %z "$1") octets"
+else
+    echo "Taille : $(stat -c %s "$1") octets"
+fi
 
 # SHASHASHA256
-echo "SHA256 : $(sha256sum "$1" | cut -c 1-256)"
+if command -v shasum >/dev/null 2>&1; then
+    echo "SHA256 : $(shasum -a 256 "$1")"
+else
+    echo "SHA256 : $(sha256sum "$1")"
+fi
 
 echo "8=====D Finito ꓷ=====8"
 

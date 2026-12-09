@@ -4,6 +4,7 @@
 set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$BASE_DIR/echo/echo.sh"
 cd "$BASE_DIR"
 
 DEBUT=$(date +%s)
@@ -14,21 +15,19 @@ mkdir -p logs "$DOSSIER"
 
 exec > >(tee -a "logs/$RUN_ID.log") 2>&1
 
-trap 'echo "ERREUR : pipeline interrompu à la ligne $LINENO"' ERR
+trap 'echo_error "Pipeline interrompu à la ligne $LINENO"' ERR
 
-echo "========================================"
-echo " INTELLIGENT-SCRAPPING"
-echo "========================================"
-echo "Machine : $(hostname)"
-echo "Date    : $(date)"
-echo "Session : $RUN_ID"
+echo_info "INTELLIGENT-SCRAPPING"
+echo_detail "Machine : $(hostname)" 1
+echo_detail "Date : $(date)" 1
+echo_detail "Session : $RUN_ID" 1 1
 
 echo
-echo "[1/8] Vérification des dépendances"
+echo_info "[1/8] Vérification des dépendances"
 bash script/verifier.sh
 
 echo
-echo "[2/8] Vérification du réseau"
+echo_info "[2/8] Vérification du réseau"
 
 python3 - <<'PY'
 import json
@@ -52,7 +51,7 @@ print("Réseau opérationnel")
 PY
 
 echo
-echo "[3/8] Exécution du scraping"
+echo_info "[3/8] Exécution du scraping"
 
 # Archiver les anciens résultats pour éviter
 # de confondre les anciennes et nouvelles données.
@@ -67,7 +66,7 @@ done
 bash script/lancer.sh
 
 echo
-echo "[4/8] Validation des résultats"
+echo_info "[4/8] Validation des résultats"
 
 python3 - <<'PY'
 from pathlib import Path
@@ -103,7 +102,7 @@ print(f"PDF validés : {len(pdfs)}")
 PY
 
 echo
-echo "[5/8] Collecte des fichiers et métadonnées"
+echo_info "[5/8] Collecte des fichiers et métadonnées"
 
 mkdir -p "$DOSSIER/export/PDF"
 
@@ -119,18 +118,23 @@ cp PDF/*.pdf "$DOSSIER/export/PDF/"
 } > "$DOSSIER/export/informations.txt"
 
 echo
-echo "[6/8] Génération des empreintes SHA-256"
+echo_info "[6/8] Génération des empreintes SHA-256"
 
 (
     cd "$DOSSIER/export"
-    sha256sum Composanto.xlsx PDF/*.pdf informations.txt \
+    if command -v shasum >/dev/null 2>&1; then
+        hash_cmd=(shasum -a 256)
+    else
+        hash_cmd=(sha256sum)
+    fi
+    "${hash_cmd[@]}" Composanto.xlsx PDF/*.pdf informations.txt \
         > SHA256SUMS.txt
 
-    sha256sum -c SHA256SUMS.txt
+    "${hash_cmd[@]}" -c SHA256SUMS.txt
 )
 
 echo
-echo "[7/8] Transfert vers le Mac"
+echo_info "[7/8] Transfert vers le Mac"
 
 
 # Destination unique pour chaque execution
@@ -178,24 +182,31 @@ MAC_USER="matisserheaume-viale"
 bash script/transfert.sh "$ENVOI"
 
 echo
-echo "[8/8] Verification SHA-256 distante"
+echo_info "[8/8] Verification SHA-256 distante"
 
+if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
+    (cd "${SCRAPPING_DEST:?}/$RUN_ID" && shasum -a 256 -c SHA256SUMS.txt)
+else
+    REMOTE_DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
+    case "$REMOTE_DEST" in *[!a-zA-Z0-9_./~\-]*) echo_error "Destination distante invalide"; exit 1 ;; esac
 ssh -o BatchMode=yes \
     -o StrictHostKeyChecking=yes \
     -o ConnectTimeout=5 \
     "$MAC_USER@$MAC_IP" \
-    "cd ~/Intelligent-Scrapping/resultats/$RUN_ID && \
+    "cd ${REMOTE_DEST%/}/$RUN_ID && \
     shasum -a 256 -c SHA256SUMS.txt"
+fi
 
-echo "Integrite distante : VALIDEE"
-echo "Destination : $MAC_IP:~/Intelligent-Scrapping/resultats/$RUN_ID"
+echo_success "Integrite distante : VALIDEE"
+if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
+    echo_detail "Destination locale : $SCRAPPING_DEST/$RUN_ID"
+else
+    echo_detail "Destination : $MAC_IP:${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}/$RUN_ID"
+fi
 
 
 FIN=$(date +%s)
 
 echo
-echo "========================================"
-echo " PIPELINE TERMINÉ ET VALIDÉ"
-echo " Durée : $((FIN - DEBUT)) secondes"
-echo " Session : $RUN_ID"
-echo "========================================"
+echo_success "Pipeline terminé et validé ($((FIN - DEBUT)) s)"
+echo_detail "Session : $RUN_ID"
