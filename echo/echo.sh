@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ECHO v0.1.0 — bibliothèque de présentation Bash 3.2+.
+# ECHO v0.1.1 — bibliothèque de présentation Bash 3.2+.
 _echo_tty() { [ -t 1 ] && [ "${TERM:-}" != dumb ]; }
 _echo_message() {
     local kind="$1" text="$2" level="${3:-0}" last="${4:-0}" symbol rgb prefix='' i
@@ -61,4 +61,47 @@ echo_spinner_finish() {
     now=$(date +%s); duration=$((now - ECHO_SPINNER_START))
     if [ "$status" -eq 0 ]; then echo_success "$text (${duration} s)"; else echo_error "$text (${duration} s)"; fi
     ECHO_SPINNER_PID=''
+}
+
+ECHO-INFO() { echo_info "$@"; }
+ECHO-SUCCESS() { echo_success "$@"; }
+ECHO-WARN() { echo_warning "$@"; }
+ECHO-ERROR() { echo_error "$@"; }
+ECHO-DETAIL() { echo_detail "$@"; }
+ECHO-STREAM() { echo_stream "$@"; }
+ECHO-COLOR() {
+    local hex="${1#\#}" r g b
+    shift
+    [[ "$hex" =~ ^[0-9a-fA-F]{6}$ ]] || return 2
+    r=$((16#${hex:0:2})); g=$((16#${hex:2:2})); b=$((16#${hex:4:2}))
+    if [ "${ECHO_COLOR:-auto}" = 1 ] || { [ "${ECHO_COLOR:-auto}" != 0 ] && _echo_tty; }; then
+        printf '\033[38;2;%s;%s;%sm%s\033[0m\n' "$r" "$g" "$b" "$*"
+    else printf '%s\n' "$*"; fi
+}
+ECHO-LOAD() {
+    local current="$1" total="$2" pct i bar=""
+    shift 2
+    [[ "$current" =~ ^(0|[1-9][0-9]*)$ && "$total" =~ ^[1-9][0-9]*$ ]] || return 2
+    [ "$current" -le "$total" ] || return 2
+    pct=$((current * 100 / total))
+    for ((i=0;i<20;i++)); do
+        if [ "$i" -lt "$((pct / 5))" ]; then bar="${bar}━"; else bar="${bar}─"; fi
+    done
+    ECHO-COLOR "#B5A2ED" "$bar $pct% $*"
+}
+ECHO-SPIN() {
+    local label="$1" status=0
+    shift
+    if [ "${1:-}" = -- ]; then shift; fi
+    [ "$#" -gt 0 ] || return 2
+    if [ "${ECHO_QUIET_TASK:-0}" = 1 ] && _echo_tty; then
+        echo_spinner_start "$label"
+    else
+        ECHO_SPINNER_START=$(date +%s)
+        ECHO_SPINNER_PID=""
+        echo_info "$label"
+    fi
+    "$@" || status=$?
+    echo_spinner_finish "$status" "$label"
+    return "$status"
 }
