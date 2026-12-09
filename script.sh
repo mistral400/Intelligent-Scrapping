@@ -19,10 +19,13 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROLES = ("ia", "scraping")
+sys.path.insert(0, str(Path(sys.argv[1]) / "echo"))
+import echo
+
+ROLES = ("receiver", "scraping")
 BASE = Path(os.environ.get("PIPI_DIR", sys.argv[1])).resolve()
 parser = argparse.ArgumentParser(description="Discovery and registration of a Mac and a Raspberry Pi on a trusted LAN")
-parser.add_argument("role", nargs="?", choices=ROLES, help="Role of this machine; saved locally")
+parser.add_argument("role", nargs="?", choices=(*ROLES, "ia"), help="Role of this machine; saved locally")
 parser.add_argument("--port", type=int, default=os.environ.get("PIPI_PORT", "45875"))
 parser.add_argument("--broadcast", default=os.environ.get("PIPI_BROADCAST", "255.255.255.255"))
 parser.add_argument("--cluster", default=os.environ.get("PIPI_CLUSTER", "intelligent-scrapping"))
@@ -67,8 +70,10 @@ identity_path = BASE / ".pipi-identity.json"
 try:
     identity = json.loads(identity_path.read_text(encoding="utf-8")) if identity_path.exists() else {}
     role = args.role or identity.get("role")
+    if role == "ia":
+        role = "receiver"
     if role not in ROLES:
-        parser.error("first launch requires a role: ia or scraping")
+        parser.error("first launch requires a role: receiver or scraping")
     node_id = str(uuid.UUID(identity["id"])) if "id" in identity else str(uuid.uuid4())
 except (ValueError, KeyError, TypeError) as exc:
     sys.exit(f"PIPI: invalid local identity: {exc}")
@@ -130,6 +135,8 @@ def receive():
                 continue
             peer_id = str(uuid.UUID(data["id"]))
             peer_role = data["role"]
+            if peer_role == "ia":
+                peer_role = "receiver"
             name = data["hostname"]
             if peer_id == node_id or peer_role not in ROLES:
                 continue
@@ -164,10 +171,14 @@ def registry(active=True):
     return state
 
 
-print(f"PIPI: {HOSTNAME} | {role} | UDP {args.port} | {args.broadcast}", flush=True)
-print(f"Registry: {BASE / 'pipi'}", flush=True)
+echo.info("PIPI — Découverte réseau")
+for label, value in (("Machine", HOSTNAME), ("Rôle", role), ("Protocole", "PIPI/1"), ("Port UDP", args.port), ("Broadcast", args.broadcast), ("Intervalle", f"{INTERVAL:g} s")):
+    echo.detail(f"{label} : {value}", level=1, last=label == "Intervalle")
+echo.success("Service de découverte démarré")
+echo.detail(f"Registre : {BASE / 'pipi'}")
 next_tick = 0.0
 previous = None
+previous_nodes = {}
 try:
     while running:
         now = time.monotonic()
@@ -175,16 +186,32 @@ try:
             try:
                 announce()
             except OSError as exc:
-                print(f"PIPI: broadcast unavailable: {exc}", file=sys.stderr, flush=True)
+                echo.error(f"PIPI: broadcast unavailable: {exc}", stream=sys.stderr)
             state = registry()
             summary = (tuple((n["id"], n["role"], n["ip"], n["status"]) for n in state["nodes"]),
                        state["ready"])
             if summary != previous:
                 for n in state["nodes"]:
-                    print(f"{n['role']:15} {n['hostname']:25} {str(n['ip']):16} {n['status']}", flush=True)
-                print("Network ready:" , state["ready"], flush=True)
-                if state["duplicate_roles"]:
-                    print("Duplicate roles:", ", ".join(state["duplicate_roles"]), flush=True)
+                    old = previous_nodes.get(n["id"])
+                    if n["self"]:
+                        continue
+                    if n["status"] == "online" and (old is None or old["status"] != "online"):
+                        echo.success(("Nouvelle machine détectée" if old is None else "Machine reconnectée") + f" : {n['hostname']}")
+                        echo.detail(f"Rôle : {n['role']}", level=1)
+                        echo.detail(f"Adresse : {n['ip']}", level=1, last=True)
+                    elif old and old["status"] == "online" and n["status"] == "offline":
+                        echo.error(f"Connexion perdue : {n['hostname']}")
+                    elif old and (old["ip"], old["role"]) != (n["ip"], n["role"]):
+                        echo.info(f"Machine mise à jour : {n['hostname']} | {n['role']} | {n['ip']}")
+                if state["ready"]:
+                    echo.success("Réseau opérationnel")
+                    echo.detail("Nœuds disponibles : 2/2", level=1, last=True)
+                else:
+                    if state["missing_roles"]:
+                        echo.warning("En attente : " + ", ".join(state["missing_roles"]))
+                    if state["duplicate_roles"]:
+                        echo.warning("Rôles en double : " + ", ".join(state["duplicate_roles"]))
+                previous_nodes = {n["id"]: n for n in state["nodes"]}
                 previous = summary
             next_tick = now + INTERVAL
         if select.select([sock], [], [], max(0, min(0.5, next_tick - time.monotonic())))[0]:
@@ -192,5 +219,5 @@ try:
 finally:
     sock.close()
     registry(active=False)
-    print("PIPI: stopped", flush=True)
+    echo.info("PIPI : service arrêté")
 PY
