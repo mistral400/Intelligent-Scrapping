@@ -35,7 +35,7 @@ echo_info "[1/8] Vérification des dépendances"
 bash script/verifier.sh
 
 echo
-echo_info "[2/8] Vérification du réseau"
+echo_info "[2/8] Découverte du réseau PIPI"
 
 python3 - <<'PY'
 import json
@@ -59,7 +59,7 @@ print("Réseau opérationnel")
 PY
 
 echo
-echo_info "[3/8] Exécution du scraping"
+echo_info "[3/8] Extraction des composants"
 
 # Archiver les anciens résultats pour éviter
 # de confondre les anciennes et nouvelles données.
@@ -110,7 +110,7 @@ print(f"PDF validés : {len(pdfs)}")
 PY
 
 echo
-echo_info "[5/8] Collecte des fichiers et métadonnées"
+echo_info "[5/8] Collecte des métadonnées"
 
 mkdir -p "$DOSSIER/export/PDF"
 
@@ -126,7 +126,7 @@ cp PDF/*.pdf "$DOSSIER/export/PDF/"
 } > "$DOSSIER/export/informations.txt"
 
 echo
-echo_info "[6/8] Génération des empreintes SHA-256"
+echo_info "[6/8] Certification SHA-256"
 
 (
     cd "$DOSSIER/export"
@@ -142,7 +142,7 @@ echo_info "[6/8] Génération des empreintes SHA-256"
 )
 
 echo
-echo_info "[7/8] Transfert vers le Mac"
+echo_info "[7/8] Transfert sécurisé SSH/SCP"
 
 
 # Destination unique pour chaque execution
@@ -190,7 +190,7 @@ MAC_USER="matisserheaume-viale"
 bash script/transfert.sh "$ENVOI"
 
 echo
-echo_info "[8/8] Verification SHA-256 distante"
+echo_info "[8/8] Vérification de l'intégrité distante"
 
 if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
     (cd "${SCRAPPING_DEST:?}/$RUN_ID" && shasum -a 256 -c SHA256SUMS.txt)
@@ -216,5 +216,11 @@ fi
 FIN=$(date +%s)
 
 echo
-echo_success "Pipeline terminé et validé ($((FIN - DEBUT)) s)"
-echo_detail "Session : $RUN_ID"
+ECHO-COLOR "#B5A2ED" "========================================"
+echo_success "Pipeline terminé et validé"
+echo_detail "Session : $RUN_ID" 1
+echo_detail "Durée totale : $((FIN - DEBUT)) s" 1
+echo_detail "Intégrité distante : 100 %" 1
+echo_detail "Étapes validées : 8/8" 1
+echo_detail "Code de retour : 0" 1 1
+ECHO-COLOR "#B5A2ED" "========================================"

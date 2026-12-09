@@ -30,9 +30,19 @@ def _tty(stream):
     return bool(getattr(stream, 'isatty', lambda: False)()) and os.environ.get('TERM') != 'dumb'
 
 
+def _use_color(stream):
+    """Retourne True si les couleurs ANSI doivent être émises sur `stream`."""
+    color_env = os.environ.get('ECHO_COLOR', 'auto')
+    if color_env == '1':
+        return True
+    if color_env == '0':
+        return False
+    return _tty(stream)
+
+
 def _rgb(text, rgb, stream):
     """Enrobe `text` d'une séquence ANSI truecolor à partir d'un tuple (R, G, B)."""
-    if not _tty(stream):
+    if not _use_color(stream):
         return text
     r, g, b = rgb
     return '\033[38;2;{};{};{}m{}\033[0m'.format(r, g, b, text)

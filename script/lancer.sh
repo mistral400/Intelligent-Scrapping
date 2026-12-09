@@ -16,7 +16,7 @@ if [ ! -f main.py ]; then
     exit 1
 fi
 
-echo_detail "Programme : main.py"
+echo_detail "Moteur de scraping : Python 3" 1
 
 # ===== 4. Mesurer le debut =====
 DEBUT=$(date +%s)
@@ -25,16 +25,18 @@ DEBUT=$(date +%s)
 if _echo_spinner_tty && [ "${ECHO_QUIET_TASK:-1}" = 1 ]; then
     SCRAPING_LOG=$(mktemp) || exit 1
 
-    ECHO_QUIET_TASK=1 ECHO-SPIN "Scraping en cours..." \
+    ECHO_QUIET_TASK=1 ECHO-SPIN "Scraping des composants" \
         bash -c 'python3 main.py > "$1" 2>&1' _ "$SCRAPING_LOG"
     RC=$?
 
     cat "$SCRAPING_LOG"
     rm -f "$SCRAPING_LOG"
+    SPIN_USED=1
 else
     echo_info "Lancement en cours..."
     python3 main.py
     RC=$?
+    SPIN_USED=0
 fi
 
 # ===== 6. Mesurer la fin + calculer la duree =====
@@ -47,7 +49,9 @@ if [ $RC -eq 0 ]; then
 else
     echo_error "Execution echouee !"
 fi
-echo_detail "Duree : $DUREE secondes"
+if [ "$SPIN_USED" -eq 0 ]; then
+    echo_detail "Duree : $DUREE secondes"
+fi
 echo_detail "Code de retour : $RC"
 
 # ===== 8. Message de fin + code de retour =====
