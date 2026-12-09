@@ -34,10 +34,11 @@ cp "$ROOT/main.py" "$ROOT/pipeline.sh" "$ROOT/script.sh" "$ROOT/liens.txt" "$SCR
 cp "$ROOT"/script/{verifier,lancer,informations,transfert}.sh "$SCRAPE/script/"
 cp -R "$ROOT/echo" "$SCRAPE/echo"
 cp "$ROOT/script.sh" "$IA/"
+cp -R "$ROOT/echo" "$IA/echo"
 PORT=$((20000 + $$ % 30000)); CLUSTER="local-test-$$"
 printf 'Répertoire isolé : %s\n' "$WORK"
 PIPI_LISTEN_PORT="$PORT" PIPI_DIR="$SCRAPE" bash "$SCRAPE/script.sh" scraping --port "$((PORT+1))" --broadcast 127.0.0.1 --cluster "$CLUSTER" > "$WORK/pipi-scraping.log" 2>&1 & P1=$!
-PIPI_LISTEN_PORT="$((PORT+1))" PIPI_DIR="$IA" bash "$IA/script.sh" ia --port "$PORT" --broadcast 127.0.0.1 --cluster "$CLUSTER" > "$WORK/pipi-ia.log" 2>&1 & P2=$!
+PIPI_LISTEN_PORT="$((PORT+1))" PIPI_DIR="$IA" bash "$IA/script.sh" receiver --port "$PORT" --broadcast 127.0.0.1 --cluster "$CLUSTER" > "$WORK/pipi-ia.log" 2>&1 & P2=$!
 ready=0
 for n in 1 2 3 4 5 6 7 8 9 10; do
     if python3 - "$SCRAPE/pipi" "$IA/pipi" <<'PY'
