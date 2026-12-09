@@ -2,202 +2,73 @@
 
 ## Présentation
 
-Intelligent-Scrapping est un système distribué de collecte automatisée de données techniques sur des composants électroniques provenant de LCSC.
+Intelligent-Scrapping est notre projet final du cours d’introduction aux systèmes d’exploitation au Cégep Limoilou. Le programme récupère des informations sur des composants électroniques de LCSC et télécharge leurs fiches techniques. Le Raspberry Pi s’occupe du scraping et le Mac reçoit les fichiers.
 
-Le projet combine la programmation Python, les scripts Bash, les communications réseau et les mécanismes de validation de fichiers sous Linux et macOS.
+Je suis principalement responsable de la partie Bash, Linux et des communications entre les machines. `main.py` est la partie développée par mon collègue.
 
-Projet réalisé dans le cadre du cours 243-315-LI — Introduction aux systèmes d'exploitation, au Cégep Limoilou.
+## Les machines
 
-## Architecture matérielle
-
-| Équipement | Système | Rôle |
+| Machine | Rôle dans PIPI | Utilisation |
 |---|---|---|
-| Raspberry Pi 5 — 8 Go | Raspberry Pi OS / Linux | Scraping et orchestration |
-| MacBook Pro M4 Pro | macOS | Réception et traitement des données |
+| Raspberry Pi 5 avec Raspberry Pi OS | `scraping` | Exécute le pipeline et prépare les résultats |
+| MacBook Pro avec macOS | `ia` | Se fait découvrir sur le réseau et reçoit les résultats |
 
-## Fonctionnalités
+Le rôle `ia` est le nom du nœud récepteur utilisé par PIPI. Le pipeline actuel ne réalise pas d’analyse par intelligence artificielle.
 
-- Découverte automatique des machines par diffusion UDP.
-- Identification dynamique des adresses IPv4.
-- Gestion des rôles et détection des déconnexions.
-- Registre réseau JSON PIPI.
-- Protection contre les instances multiples du service de découverte.
-- Vérification des dépendances système et Python.
-- Scraping de composants électroniques.
-- Utilisation de threads et de mécanismes de synchronisation.
-- Génération de fichiers Excel.
-- Téléchargement des datasheets PDF.
-- Collecte des métadonnées des fichiers.
-- Calcul des empreintes SHA-256.
-- Transfert sécurisé par SSH et SCP.
-- Organisation des résultats par session.
-- Vérification distante de l'intégrité des fichiers.
-- Journalisation des exécutions.
+## Comment le projet fonctionne
 
-## Technologies utilisées
-
-| Technologie | Utilisation |
-|---|---|
-| Bash | Orchestration et automatisation |
-| Python 3 | Scraping et traitement des données |
-| UDP | Découverte réseau |
-| TCP | Transport des communications SSH |
-| SSH | Authentification et commandes distantes |
-| SCP | Transfert de fichiers |
-| JSON | Registre des machines |
-| SHA-256 | Vérification d'intégrité |
-| BeautifulSoup | Analyse HTML |
-| Requests | Requêtes HTTP |
-| OpenPyXL | Génération Excel |
-| Threading | Exécution concurrente |
-
-## Structure du projet
-
-```text
-Intelligent-Scrapping/
-├── README.md
-├── main.py
-├── liens.txt
-├── script.sh
-├── pipeline.sh
-├── pipi
-├── script/
-│   ├── verifier.sh
-│   ├── lancer.sh
-│   ├── informations.sh
-│   └── transfert.sh
-├── PDF/
-├── Composanto.xlsx
-├── logs/
-└── resultats/
+```mermaid
+flowchart TD
+    Pi[Paspberry Pi : pipeline.sh] --> V[script/verifier.sh]
+    Pi --> L[script/lancer.sh]
+    L --> M[main.py : scraping]
+    M --> X[Classeur Excel et fiches PDF]
+    Pi --> C[Validation et collecte des métadonnées]
+    C --> H[Sommes SHA-256]
+    Pi --> T[script/transfert.sh]
+    T --> Mac[Mac : réception SSH/SCP]
+    Mac --> R[Vérification des sommes]
+    P1[script.sh sur le Pi] <-->|Annonces UDP PIPI| P2[script.sh sur le Mac]
 ```
 
-Les fichiers de résultats, les journaux et le registre PIPI sont générés pendant l'exécution.
+`script.sh` diffuse régulièrement une annonce UDP qui contient l’identité et le rôle du nœud. Chaque ordinateur conserve son propre registre JSON. Quand les rôles `ia` et `scraping` sont présents une fois chacun, PIPI indique que le réseau est prêt. Les annonces servent à la découverte; les fichiers sont envoyés séparément par SSH/SCP.
 
-## Installation
+`pipeline.sh` vérifie les dépendances et le registre, lance le scraping et valide les résultats. Il collecte ensuite les métadonnées, génère les sommes SHA-256, transfère le dossier et vérifie les sommes sur la machine réceptrice. Chaque étape s’appuie sur un code de retour : une erreur arrête le pipeline.
 
-Installer les dépendances sur le Raspberry Pi :
+## Installation et lancement
 
-```bash
-sudo apt update
+Sur Raspberry Pi OS, installer Python 3, les modules utilisés par `main.py`, le client SSH/SCP et les outils SHA-256. Sur le Mac, activer la réception SSH et approuver la clé d’hôte. Le pipeline utilise `StrictHostKeyChecking=yes` pour vérifier cette clé.
 
-sudo apt install -y \
-    python3 \
-    python3-requests \
-    python3-bs4 \
-    python3-html5lib \
-    python3-openpyxl \
-    openssh-client \
-    coreutils
-```
-
-Vérifier l'environnement :
-
-```bash
-bash script/verifier.sh
-```
-
-Le Mac doit avoir le service de connexion à distance SSH activé. Une authentification SSH par clé doit être configurée et la clé d'hôte doit être approuvée.
-
-## Utilisation
-
-### 1. Démarrer la découverte sur le Mac
+Démarrer PIPI sur le Mac :
 
 ```bash
 cd ~/Code/Intelligent-Scrapping
 bash script.sh ia
 ```
 
-### 2. Démarrer la découverte sur le Raspberry Pi
+Démarrer PIPI sur le Raspberry Pi :
 
 ```bash
 cd ~/Intelligent-Scrapping
 bash script.sh scraping
 ```
 
-### 3. Exécuter le pipeline
-
-Dans un deuxième terminal sur le Raspberry Pi :
+Dans un autre terminal du Pi, lancer le pipeline :
 
 ```bash
-cd ~/Intelligent-Scrapping
-chmod +x pipeline.sh
-./pipeline.sh
+bash pipeline.sh
 ```
 
-## Étapes du pipeline
+Les répertoires `logs/` et `resultats/`, le registre PIPI et les fichiers produits sont générés pendant l’exécution.
 
-1. Vérification des dépendances.
-2. Validation de l'état du réseau.
-3. Exécution du programme Python.
-4. Validation des résultats Excel et PDF.
-5. Collecte des fichiers et métadonnées.
-6. Génération et vérification locale des empreintes SHA-256.
-7. Transfert des résultats vers le Mac.
-8. Vérification distante des empreintes SHA-256.
+## ECHO
 
-Chaque session possède un identifiant composé de la date, de l'heure et du PID du processus.
+ECHO est une petite bibliothèque locale de présentation pour les scripts Bash et Python. Elle affiche des messages d’information, de détail, de réussite, d’avertissement et d’erreur. Elle anime les attentes seulement lorsque la sortie est un terminal. Les démonstrations se trouvent dans `echo/demo.sh` et `echo/demo.py`. `echo/demo_pipeline.sh` montre les huit étapes avec des résultats fictifs et ne lance pas de véritable scraping ni de transfert.
 
-## Résultats expérimentaux
+## Tests et résultats
 
-Test réalisé le 8 décembre 2026 sur un Raspberry Pi 5.
+Les essais physiques entre le Pi 5 et le Mac faits cet après-midi ne sont pas les mêmes que les essais locaux faits le soir après les changements. Les tests locaux utilisent deux répertoires temporaires indépendants et vérifient réellement les annonces UDP sur la boucle locale. Le transfert y est remplacé par une copie locale clairement indiquée; cela ne valide pas SSH/SCP.
 
-| Mesure | Résultat observé |
-|---|---:|
-| Durée du scraping isolé | 5,545 s |
-| Durée du pipeline initial | 13 s |
-| Composants récupérés | 4/4 |
-| Datasheets téléchargées | 4/4 |
-| Fichiers Excel générés | 1 |
-| Volume des PDF | Environ 11 Mio |
-| Vérifications SHA-256 locales | 6/6 |
+Les cinq scénarios locaux (réussite, corruption, transfert échoué, nœud indisponible et dépendance manquante) ont été exécutés. Cinq exécutions locales du pipeline avec la version originale de `main.py` ont duré 4, 5, 4, 5 et 5 secondes, pour une moyenne de 4,6 secondes. Les scripts modifiés doivent encore être retestés sur le Raspberry Pi 5.
 
-Ces mesures correspondent à la version initiale du pipeline à sept étapes. Les performances de la version incluant la vérification distante doivent être mesurées séparément.
-
-## Organisation des résultats
-
-Les résultats sont transmis dans un dossier unique sur le Mac :
-
-```text
-~/Intelligent-Scrapping/resultats/<SESSION>/
-├── Composanto.xlsx
-├── informations.txt
-├── SHA256SUMS.txt
-└── PDF/
-```
-
-Les journaux d'exécution sont conservés localement sur le Raspberry Pi dans le dossier `logs/`.
-
-## Sécurité et limitations
-
-Les transferts utilisent SSH avec authentification par clé. Les empreintes SHA-256 permettent de détecter les modifications ou corruptions des fichiers après leur transfert.
-
-La découverte UDP est destinée à un réseau local de confiance. Elle ne constitue pas un mécanisme d'authentification cryptographique.
-
-Le scraping dépend de la disponibilité de LCSC et de la stabilité de sa structure HTML.
-
-## Répartition du travail
-
-### Matisse Rhéaume-Viale
-
-- Administration Linux.
-- Programmation Bash.
-- Communications réseau.
-- Découverte automatique des machines.
-- Gestion des fichiers et métadonnées.
-- Transferts SSH/SCP.
-- Vérification d'intégrité.
-- Orchestration et intégration du système.
-
-### Collaborateur
-
-- Développement Python.
-- Scraping des composants.
-- Extraction des informations techniques.
-- Programmation multithread.
-- Génération Excel.
-- Téléchargement des datasheets.
-
-## Contexte pédagogique
-
-Ce projet met en application les concepts de processus, de threads, de synchronisation, de systèmes de fichiers, de permissions, de communications réseau et d'automatisation étudiés dans le cours d'introduction aux systèmes d'exploitation.
+Pour les détails des scripts et des tests, voir [`docs/scripts/`](docs/scripts/).
