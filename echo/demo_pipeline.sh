@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auteur : M
+# Auteur : Ma
 # Simulation locale : aucune opération du pipeline réel n'est exécutée.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/echo.sh"
 scenario="${1:-succes}"
