@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Auteur : Matisse Rhé
+# Auteur : Matisse Rhéa
 #!/usr/bin/bash
 
 echo "===== Informations fichier ====="
