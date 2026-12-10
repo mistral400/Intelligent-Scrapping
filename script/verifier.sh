@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Auteur : Matiss
+# Auteur : Matisse
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
 # Initialiser la variable d'erreur
