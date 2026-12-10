@@ -1,4 +1,5 @@
 #!/usr/bin/bash
+# Auteur : M
 #!/usr/bin/bash
 
 echo "===== Informations fichier ====="
