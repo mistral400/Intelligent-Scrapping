@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Auteur : Mat
+# Auteur : Mati
 import time
 import echo
 
