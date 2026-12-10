@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auteur : M
+# Auteur : Ma
 # ECHO v0.1.0 — bibliothèque de présentation Bash 3.2+.
 _echo_tty() { [ -t 1 ] && [ "${TERM:-}" != dumb ]; }
 _echo_message() {
