@@ -1,4 +1,4 @@
-# Auteur : Matisse R
+# Auteur : Matisse Rh
 """ECHO v0.1.0 : présentation CLI sans dépendance externe."""
 import itertools
 import sys
