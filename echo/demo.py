@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Auteur : Matisse Rhé
+# Auteur : Matisse Rhéa
 import time
 import echo
 
