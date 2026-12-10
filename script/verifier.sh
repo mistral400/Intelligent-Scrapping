@@ -1,4 +1,5 @@
 #!/usr/bin/bash
+# Auteur : M
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
 # Initialiser la variable d'erreur
