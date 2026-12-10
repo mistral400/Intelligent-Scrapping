@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auteur : Mati
+# Auteur : Matis
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/echo.sh"
 echo_info 'ECHO — démonstration'
 echo_detail 'Présentation des étapes' 1
