@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Auteur : Matisse Rhéaume-Viale
 # ECHO v0.1.1 — Bibliothèque d'affichage en terminal (compatible Bash 3.2+).
 
 # Vérifie si la sortie standard (fd 1) est un terminal interactif et non "dumb".

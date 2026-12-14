@@ -1,3 +1,4 @@
+# Auteur : Matisse Rhéaume-Viale
 """ECHO v0.1.0 : bibliothèque de présentation CLI sans dépendance externe."""
 import itertools
 import os

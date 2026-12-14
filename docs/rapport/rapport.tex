@@ -54,14 +54,16 @@ Le Raspberry Pi 5 sous Raspberry Pi OS ARM64 exécute le scraping et le pipeline
 \end{tikzpicture}
 \end{center}
 
-Le pipeline suit huit étapes : vérifier les dépendances; vérifier l'état PIPI; lancer le scraper Python; valider le classeur et les PDF; recueillir les métadonnées; générer et contrôler les sommes SHA-256; transférer l'export; puis vérifier les sommes sur le Mac. Le scraper produit \texttt{Composanto.xlsx} et les fiches PDF. ECHO affiche les états et erreurs dans le terminal; ses couleurs et son animation s'adaptent à la sortie TTY.
+Le pipeline suit huit étapes : vérifier les dépendances; vérifier l'état PIPI; lancer le scraper Python; valider le classeur et les PDF; recueillir les métadonnées; générer et contrôler les sommes SHA-256; transférer l'export; puis vérifier les sommes sur le Mac. Nous lisons les URL de \texttt{liens.txt}, envoyons les requêtes avec \texttt{requests} et analysons les pages avec BeautifulSoup et \texttt{html5lib}. Les threads d'extraction et de téléchargement sont distincts; \texttt{threading.Lock()} protège la liste partagée et \texttt{join()} attend leur fin. Nous récupérons l'URL PDF dans \texttt{\_\_NEXT\_DATA\_\_} (\texttt{previewPdfUrl}), téléchargeons par blocs de 8192 octets et créons avec \texttt{openpyxl} le tableau \texttt{Composanto.xlsx} aux colonnes ajustées. ECHO affiche les états et erreurs; ses couleurs et son animation s'adaptent à la sortie TTY.
 
 \section{Concepts de systèmes d'exploitation}
 Nos lanceurs démarrent les services PIPI en arrière-plan et gardent leur PID avec \texttt{\$!}. Une vérification avec \texttt{kill -0} confirme qu'un processus tourne sans l'arrêter. À la fin ou à l'interruption, \texttt{trap} appelle le nettoyage, \texttt{kill} envoie le signal d'arrêt et \texttt{wait} attend la fin du service.
 
 Le scraper crée des threads pour extraire les données et télécharger les fiches pendant le parcours des pages. Le mutex protège la liste commune pendant les ajouts. Un sémaphore de valeur trois encadre chaque passage dans la boucle des URL; il ne limite pas à trois le nombre de threads lancés, puisque les threads continuent après la libération du sémaphore. Les appels à \texttt{join()} attendent ensuite la fin des threads. PIPI utilise des sockets UDP, des annonces périodiques et une boucle d'attente pour repérer les nœuds. L'adresse du pair vient de l'adresse IP source du datagramme reçu.
 
+\begin{minipage}{\linewidth}
 Le pipeline combine processus, codes de retour et entrées-sorties. Il redirige la sortie vers \texttt{tee} pour l'afficher et la journaliser, puis utilise un pipe vers \texttt{sed} pour enlever les couleurs du journal. Le descripteur 3 garde un flux de terminal pour le spinner pendant que les sorties standard sont redirigées. ECHO teste si ce flux est un TTY avant d'animer. Les codes d'erreur remontent aux scripts appelants et arrêtent les étapes suivantes. Les lanceurs ont leurs permissions d'exécution; les journaux, registres et exports sont créés par le compte courant. PIPI écrit le registre dans un fichier temporaire avant son remplacement. Les sommes SHA-256 sont comparées après le transfert pour détecter une corruption.
+\end{minipage}
 
 \section{Répartition du travail}
 Matisse Rhéaume-Viale a principalement réalisé les scripts Bash, l'orchestration Linux et macOS, les communications, PIPI, ECHO et le pipeline. Faïçal Olaladé Agnila Akibou a principalement développé le programme Python, l'extraction des données, le téléchargement des fiches et la création du classeur. Nous avons collaboré avec Git et GitHub pour intégrer notre travail et garder son historique. Notre travail original est distribué conjointement sous licence MIT; les fiches et documents de tiers gardent leurs droits respectifs.
@@ -78,7 +80,7 @@ La version montrée devant l'enseignante a été validée physiquement sur le Ra
 \hline
 Présentation -- réseau physique & Pi et Mac communiquent par Ethernet; PIPI/UDP, SSH, SCP, les huit étapes et SHA-256 ont fonctionné. \\
 \hline
-\texttt{all} -- local, après les changements techniques & Parcours normal réussi; corruption, copie impossible, nœud absent et dépendance manquante détectés. Exécuté après les corrections de cette branche. \\
+\texttt{all} -- local, après intégration & Parcours normal réussi; corruption, copie impossible, nœud absent et dépendance manquante détectés après la résolution locale des conflits avec \texttt{main}. \\
 \hline
 \texttt{pipi-dir} -- local, test ciblé & Lanceur Pi, pipeline et transfert lisent le registre placé hors du dépôt. Les annonces sont UDP sur boucle locale. \\
 \hline
@@ -88,7 +90,7 @@ Transfert des essais locaux & Copie locale de remplacement; ne valide ni SSH/SCP
 \end{center}
 
 \section{Conclusion}
-Nous avons automatisé l'extraction et le transfert des données tout en pratiquant les processus, les threads, la synchronisation, les sockets et les redirections. Nos essais nous ont appris à distinguer les tests isolés d'une démonstration physique. Une suite logique serait de refaire les essais physiques sur cette version et de mieux gérer les délais des requêtes au site source.
+Nous avons automatisé l'extraction et le transfert des données tout en pratiquant les processus, les threads, la synchronisation, les sockets et les redirections. Nous avons aussi repéré des limites du scraper : l'URL globale utilisée par les threads de téléchargement peut changer pendant leur exécution, la gestion des erreurs réseau et JSON reste partielle et les sélecteurs dépendent du HTML de LCSC. Nos essais nous ont appris à distinguer les tests isolés d'une démonstration physique. Une suite logique serait de fiabiliser ces cas, puis de refaire les essais physiques sur cette version.
 
 \vspace{2pt}
 \textbf{Dépôt de la remise :} \href{https://github.com/mistral400/Intelligent-Scrapping/tree/release/final-submission}{GitHub -- Intelligent-Scrapping, branche release/final-submission}

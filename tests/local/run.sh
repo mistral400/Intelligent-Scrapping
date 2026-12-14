@@ -97,7 +97,7 @@ SH
         printf 'PIPI_BROADCAST=%q\n' '127.0.0.1'
         printf 'SCRAPPING_MAC_USER=%q\n' 'pi-local-user'
         printf 'SCRAPPING_SSH_PORT=%q\n' '2222'
-        printf 'SCRAPPING_DEST=%q\n' '~/pi-local-resultats'
+        printf "SCRAPPING_DEST='%s'\n" '~/pi-local-resultats'
         printf 'MAC_RESULTS_DIR=%q\n' '/mac-local-results'
     } > "$launch_dir/config.local.env"
     TEST_EXPECTED_PIPI_DIR="$expected" bash "$launch_dir/pi.bash" \
@@ -116,7 +116,7 @@ SH
        ! grep -Fx '127.0.0.1' "$expected" >/dev/null || \
        ! grep -Fx 'pi-local-user' "$expected" >/dev/null || \
        ! grep -Fx '2222' "$expected" >/dev/null || \
-       ! grep -Fx "$HOME/pi-local-resultats" "$expected" >/dev/null || \
+       ! grep -Fx '~/pi-local-resultats' "$expected" >/dev/null || \
        ! grep -Fx '/mac-local-results' "$expected" >/dev/null; then
         cat "$WORK/pi-launcher.log"
         echo 'Le lanceur Pi n’a pas chargé sa configuration locale ou choisi le bon Python' >&2

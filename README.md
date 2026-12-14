@@ -37,6 +37,10 @@ Le pipeline comporte huit étapes :
 7. Transférer l’export vers le Mac par SSH/SCP.
 8. Vérifier les sommes sur le Mac par SSH.
 
+### Scraper Python
+
+Le scraper lit les URL de `liens.txt`, envoie des requêtes avec `requests` et analyse les pages avec BeautifulSoup et `html5lib`. Des threads distincts extraient les caractéristiques et téléchargent les fiches; `threading.Lock()` protège la liste partagée et `join()` attend les threads. L’URL PDF réelle vient du JSON `__NEXT_DATA__` (`props.pageProps.previewPdfUrl`); le fichier est téléchargé par blocs de 8192 octets. `openpyxl` crée `Composanto.xlsx`, met le tableau en forme et ajuste la largeur des colonnes.
+
 ## Arborescence
 
 ```text
@@ -144,7 +148,7 @@ bash tests/local/run.sh benchmark
 
 Lors de notre présentation à l’enseignante, nous avons validé physiquement sur le Raspberry Pi 5 sous Raspberry Pi OS ARM64 la communication Ethernet avec le MacBook Pro, la découverte PIPI par UDP, le lancement distant par SSH, le transfert SCP, le pipeline complet et la vérification SHA-256 des fichiers reçus. La démonstration a fonctionné.
 
-Après les changements de configuration de la branche, le scénario `all` a été exécuté deux fois sur macOS Apple Silicon. Il valide les annonces UDP sur la boucle locale et simule le transfert par copie. Cette mise à jour documentaire n’ajoute aucun changement fonctionnel. La branche préparée n’a pas été retestée physiquement sur le Pi ni par un transfert SCP réel. Le détail des deux niveaux de validation figure dans [tests-locaux](docs/scripts/tests-locaux.md).
+Après correction du test PIPI_DIR et résolution locale des conflits avec `main`, `bash tests/local/run.sh pipi-dir` et `bash tests/local/run.sh all` ont réussi sur macOS Apple Silicon (code de retour 0). `all` valide les annonces UDP sur la boucle locale, le parcours normal et quatre erreurs simulées; le transfert reste une copie locale. Cette branche n’a pas été retestée physiquement sur le Pi ni par un transfert SCP réel. Le détail des deux niveaux de validation figure dans [tests-locaux](docs/scripts/tests-locaux.md).
 
 ## Limites connues
 
@@ -153,6 +157,7 @@ Après les changements de configuration de la branche, le scénario `all` a ét�
 - `script_tr.sh` utilise des options `ps` qui peuvent varier entre Linux et macOS; il est historique et n’est pas requis pour le pipeline.
 - La découverte PIPI est destinée à un réseau local de confiance; ses annonces UDP ne sont pas authentifiées.
 - Les requêtes des pages produit et de la page de fiche PDF n’ont pas de délai d’attente explicite; le téléchargement du fichier PDF, lui, utilise un délai de 30 secondes.
+- Le worker de téléchargement réutilise la variable globale `url`; plusieurs threads peuvent donc lire une URL modifiée par le parcours principal. La gestion des erreurs réseau et JSON est partielle, et les sélecteurs dépendent du HTML courant de LCSC.
 - Les essais physiques doivent être répétés sur le Pi après toute modification du pipeline ou de la configuration réseau.
 
 ## Contributions
