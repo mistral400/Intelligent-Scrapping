@@ -172,7 +172,7 @@ Extraction des liens PDF : la page intermédiaire LCSC exposant l'URL du PDF via
 \section{Limites et améliorations futures}
 
 \subsection{Limites du scraper}
-La variable globale \texttt{url}, utilisée par un worker PDF, peut changer pendant l'exécution de plusieurs threads. La gestion des erreurs réseau et JSON reste partielle; certaines requêtes de pages n'ont pas de délai d'attente explicite et les sélecteurs dépendent de la structure HTML de LCSC. Nous pourrions passer l'URL directement à chaque tâche, compléter les délais et les reprises, puis tester les changements de structure du site. Ajouter des blocs try / except autour des requêtes et du parsing JSON éviterait qu'un composant manquant ou une erreur réseau n'interrompe un thread.
+La variable globale \texttt{url}, utilisée par un worker PDF, peut changer pendant l'exécution de plusieurs threads. La gestion des erreurs réseau et JSON reste partielle; certaines requêtes de pages n'ont pas de délai d'attente explicite et les sélecteurs dépendent de la structure HTML de LCSC. Nous pourrions passer l'URL directement à chaque tâche, compléter les délais et les reprises, puis tester les changements de structure du site. Ajouter des blocs try / except autour des requêtes et des appelle de fonctions éviterait qu'un composant manquant ou une erreur n'interrompe un thread.
 
 \subsection{État de développement d'ECHO}
 ECHO est une bibliothèque développée par Matisse afin de standardiser les affichages dans le terminal, notamment les messages d'information, les avertissements, les erreurs, les couleurs et les animations de progression.
