@@ -2,10 +2,10 @@
 # Auteur : Matisse Rhéaume-Viale
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
-# ===== Initialiser la variable d'erreur =====
+# Initialiser la variable d'erreur
 ERREUR=0
 
-# ===== Programmes Linux =====
+# Programmes Linux
 echo_info "Dépendances système"
 
 # python3
@@ -53,7 +53,7 @@ else
     ERREUR=1
 fi
 
-# ===== Bibliotheques Python =====
+# Bibliotheques Python
 echo_info "Bibliothèques Python"
 
 # requests
@@ -92,7 +92,7 @@ else
     ERREUR=1
 fi
 
-# ===== Resultat final =====
+# Resultat final
 if [ $ERREUR -eq 0 ]; then
     echo_success "Toutes les dépendances sont disponibles"
 fi

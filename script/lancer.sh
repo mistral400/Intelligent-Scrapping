@@ -1,16 +1,16 @@
 #!/usr/bin/bash
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
-# ===== 1. Déterminer l'emplacement du script =====
+# Déterminer l'emplacement du script
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 
-# ===== 2. Se déplacer dans le dossier principal du projet =====
+# Déplacer dans le dossier principal du projet 
 PROJET_DIR=$(dirname "$SCRIPT_DIR")
 cd "$PROJET_DIR" || { echo_error "Erreur : impossible d'acceder au dossier principal"; exit 1; }
 
 echo_detail "Dossier : $(pwd)"
 
-# ===== 3. Vérifier que main.py existe =====
+# Vérifier que main.py existe
 if [ ! -f main.py ]; then
     echo_error "Erreur : main.py n'existe pas dans $(pwd)"
     exit 1
@@ -18,10 +18,10 @@ fi
 
 echo_detail "Moteur de scraping : Python 3" 1
 
-# ===== 4. Mesurer le debut =====
+# Mesurer le debut
 DEBUT=$(date +%s)
 
-# ===== 5. Lancer main.py avec Python 3 =====
+# Lancer main.py avec Python 3
 if _echo_spinner_tty && [ "${ECHO_QUIET_TASK:-1}" = 1 ]; then
     SCRAPING_LOG=$(mktemp) || exit 1
 
@@ -39,11 +39,11 @@ else
     SPIN_USED=0
 fi
 
-# ===== 6. Mesurer la fin + calculer la duree =====
+# Mesurer la fin + calculer la duree
 FIN=$(date +%s)
 DUREE=$((FIN - DEBUT))
 
-# ===== 7. Afficher le resultat =====
+# Afficher le resultat
 if [ $RC -eq 0 ]; then
     echo_success "Execution reussie !"
 else
@@ -54,6 +54,6 @@ if [ "$SPIN_USED" -eq 0 ]; then
 fi
 echo_detail "Code de retour : $RC"
 
-# ===== 8. Message de fin + code de retour =====
+# Message de fin + code de retour
 exit $RC
 
