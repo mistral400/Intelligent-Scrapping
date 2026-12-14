@@ -1,12 +1,17 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
-# config hardcodé pour le projet
-# +potentiellement le rendre non hard codé pour plus tard
-MAC_USER="matisserheaume-viale"
+# ===== Configuration =====
+MAC_USER="${SCRAPPING_MAC_USER:-matisserheaume-viale}"
+PORT="${SCRAPPING_SSH_PORT:-22}"
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 PROJET_DIR=$(dirname "$SCRIPT_DIR")
-REGISTRE="$PROJET_DIR/pipi"
+PIPI_REGISTRY_DIR="${PIPI_DIR:-$PROJET_DIR}"
+case "$PIPI_REGISTRY_DIR" in
+    /*) ;;
+    *) PIPI_REGISTRY_DIR="$PROJET_DIR/$PIPI_REGISTRY_DIR" ;;
+esac
+REGISTRE="$PIPI_REGISTRY_DIR/pipi"
 
 MAC_IP=$(python3 - "$REGISTRE" <<'PY'
 import json
@@ -22,7 +27,7 @@ try:
 
     machines = [
         n for n in registre["nodes"]
-        if n["role"] == "ia"
+        if n["role"] == "receiver"
         and n["status"] == "online"
         and not n.get("self")
     ]
@@ -36,28 +41,27 @@ except (OSError, ValueError, KeyError):
     sys.exit(1)
 PY
 ) || {
-    echo_error "Erreur : machine IA indisponible"
+    echo_error "Erreur : machine réceptrice indisponible"
     exit 1
 }
 
-echo_detail "Adresse IP du Mac detectee : $MAC_IP"
-PORT=22
+echo_detail "Adresse IP du Mac : $MAC_IP" 1
 DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
 
-# Vérifier le nombre d'arguments
+# ===== 1. Vérifier le nombre d'arguments =====
 if [ $# -ne 1 ]; then
     echo_error "Erreur : vous devez fournir exactement 1 fichier ou dossier"
     echo_detail "Usage : ./transfert.sh nom_fichier"
     exit 1
 fi
 
-# Questions existentielle
+# ===== 2. Vérifier l'existence =====
 if [ ! -e "$1" ]; then
     echo_error "Erreur : l'élément '$1' n'existe pas"
     exit 1
 fi
 
-# Nom sans chemin + vérifier fichier ou dossier 
+# ===== 3. Nom sans chemin + vérifier fichier ou dossier =====
 NOM=$(basename "$1")
 if [ -f "$1" ]; then
     TYPE="fichier"
@@ -67,7 +71,7 @@ else
     echo_error "Erreur : '$1' n'est ni un fichier ni un dossier"
     exit 1
 fi
-echo_detail "Fichier : $NOM"
+echo_detail "Élément : $NOM" 1
 
 # Mode local explicite pour les tests isolés uniquement.
 if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
@@ -80,33 +84,36 @@ fi
 
 case "$DEST" in *[!a-zA-Z0-9_./~\-]*) echo_error "Destination distante invalide"; exit 1 ;; esac
 
-# Vérifier la connexion SSH + créer la destination 
-if ssh -o BatchMode=yes -o ConnectTimeout=5 -p "$PORT" -T "$MAC_USER@$MAC_IP" "mkdir -p $DEST && echo OK" > /dev/null 2>&1; then
+# ===== 4. Vérifier la connexion SSH + créer la destination =====
+if ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -p "$PORT" -T "$MAC_USER@$MAC_IP" "mkdir -p $DEST && echo OK" > /dev/null 2>&1; then
     echo_success "Connexion SSH : OK"
 else
     echo_error "Erreur : impossible de se connecter au Mac ($MAC_USER@$MAC_IP)"
     exit 1
 fi
 
-# Cible construite à partir des variables
+# ===== 5. Cible construite à partir des variables =====
 CIBLE="${MAC_USER}@${MAC_IP}:${DEST}"
 
-# Transférer : SOURCE -> DESTINATION
-echo_info "Transfert en cours..."
+# ===== 6. Transférer les fichiers =====
+
+scp_args=(-P "$PORT" -o BatchMode=yes
+          -o StrictHostKeyChecking=yes
+          -o ConnectTimeout=5)
+
 if [ "$TYPE" = "dossier" ]; then
-    scp -r -P "$PORT" -o BatchMode=yes -o ConnectTimeout=5 "$1" "$CIBLE"
-else
-    scp -P "$PORT" -o BatchMode=yes -o ConnectTimeout=5 "$1" "$CIBLE"
+    scp_args+=(-r)
 fi
 
-# Vérifier le résultat
-if [ $? -eq 0 ]; then
+if ECHO_QUIET_TASK="${ECHO_QUIET_TASK:-1}" ECHO-SPIN     "Transfert sécurisé des fichiers"     scp "${scp_args[@]}" "$1" "$CIBLE"; then
+
     REPLY=0
-    echo_success "Transfert reussi ! ($TYPE transfere vers $DEST)"
+    echo_detail "Destination : $DEST" 1 1
+
 else
     REPLY=1
-    echo_error "Erreur : le transfert a echoue"
+    echo_error "Erreur : le transfert a échoué"
 fi
 
-# Message de fin + code de retour
+# ===== 8. Message de fin + code de retour =====
 exit $REPLY

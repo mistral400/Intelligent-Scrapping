@@ -10,12 +10,42 @@ cd "$BASE_DIR"
 DEBUT=$(date +%s)
 RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
 DOSSIER="resultats/$RUN_ID"
+PIPI_REGISTRY_DIR="${PIPI_DIR:-$BASE_DIR}"
+case "$PIPI_REGISTRY_DIR" in
+    /*) ;;
+    *) PIPI_REGISTRY_DIR="$BASE_DIR/$PIPI_REGISTRY_DIR" ;;
+esac
+PIPI_REGISTRY="$PIPI_REGISTRY_DIR/pipi"
 
 mkdir -p logs "$DOSSIER"
 
-exec > >(tee -a "logs/$RUN_ID.log") 2>&1
+# Conserver les couleurs sur le terminal, mais pas dans le journal.
+if [[ -t 1 && ${TERM:-} != dumb ]]; then
+    export ECHO_COLOR=1
+else
+    export ECHO_COLOR=0
+fi
+exec 3>&1
+export ECHO_SPINNER_FD=3
+exec > >(tee >(LC_ALL=C sed $'s/\x1b\\[[0-9;]*m//g' >> "logs/$RUN_ID.log")) 2>&1
 
 trap 'echo_error "Pipeline interrompu à la ligne $LINENO"' ERR
+
+format_sha256() {
+    local line
+
+    while IFS= read -r line; do
+        case "$line" in
+            *": OK")
+                echo_success "$line" 1
+                ;;
+            *)
+                printf '%s\n' "$line"
+                ;;
+        esac
+    done
+}
+
 
 echo_info "INTELLIGENT-SCRAPPING"
 echo_detail "Machine : $(hostname)" 1
@@ -27,13 +57,14 @@ echo_info "[1/8] Vérification des dépendances"
 bash script/verifier.sh
 
 echo
-echo_info "[2/8] Vérification du réseau"
+echo_info "[2/8] Découverte du réseau PIPI"
 
-python3 - <<'PY'
+python3 - "$PIPI_REGISTRY" <<'PY'
 import json
+import sys
 from datetime import datetime, timezone
 
-with open("pipi") as f:
+with open(sys.argv[1]) as f:
     data = json.load(f)
 
 age = (
@@ -47,11 +78,12 @@ if not data.get("discovery_running") or not data.get("ready"):
 if not 0 <= age <= 10:
     raise SystemExit("ERREUR : registre périmé")
 
-print("Réseau opérationnel")
+from echo import echo as ECHO
+ECHO.success("Réseau opérationnel")
 PY
 
 echo
-echo_info "[3/8] Exécution du scraping"
+echo_info "[3/8] Extraction des composants"
 
 # Archiver les anciens résultats pour éviter
 # de confondre les anciennes et nouvelles données.
@@ -97,12 +129,13 @@ for pdf in pdfs:
         if f.read(5) != b"%PDF-":
             raise SystemExit(f"ERREUR : PDF invalide : {pdf}")
 
-print(f"Composants validés : {len(refs)}")
-print(f"PDF validés : {len(pdfs)}")
+from echo import echo as ECHO
+ECHO.success(f"Composants validés : {len(refs)}")
+ECHO.success(f"PDF validés : {len(pdfs)}")
 PY
 
 echo
-echo_info "[5/8] Collecte des fichiers et métadonnées"
+echo_info "[5/8] Collecte des métadonnées"
 
 mkdir -p "$DOSSIER/export/PDF"
 
@@ -117,8 +150,15 @@ cp PDF/*.pdf "$DOSSIER/export/PDF/"
     done
 } > "$DOSSIER/export/informations.txt"
 
+pdf_files=("$DOSSIER/export/PDF/"*.pdf)
+
+echo_detail "Fichier Excel : Composanto.xlsx" 1
+echo_detail "Documents PDF : ${#pdf_files[@]}" 1
+echo_detail "Métadonnées : informations.txt" 1 1
+echo_success "Collecte terminée"
+
 echo
-echo_info "[6/8] Génération des empreintes SHA-256"
+echo_info "[6/8] Certification SHA-256"
 
 (
     cd "$DOSSIER/export"
@@ -130,11 +170,11 @@ echo_info "[6/8] Génération des empreintes SHA-256"
     "${hash_cmd[@]}" Composanto.xlsx PDF/*.pdf informations.txt \
         > SHA256SUMS.txt
 
-    "${hash_cmd[@]}" -c SHA256SUMS.txt
+    "${hash_cmd[@]}" -c SHA256SUMS.txt | format_sha256
 )
 
 echo
-echo_info "[7/8] Transfert vers le Mac"
+echo_info "[7/8] Transfert sécurisé SSH/SCP"
 
 
 # Destination unique pour chaque execution
@@ -145,12 +185,13 @@ mkdir -p "$DOSSIER/envoi"
 mv "$EXPORT" "$ENVOI"
 
 # Identifier le Mac depuis le registre PIPI
-MAC_IP=$(python3 - <<'PIPI'
+MAC_IP=$(python3 - "$PIPI_REGISTRY" <<'PIPI'
 import json
 import ipaddress
+import sys
 from datetime import datetime, timezone
 
-with open("pipi") as f:
+with open(sys.argv[1]) as f:
     data = json.load(f)
 
 age = (
@@ -160,7 +201,7 @@ age = (
 
 nodes = [
     n for n in data["nodes"]
-    if n["role"] == "ia"
+    if n["role"] == "receiver"
     and n["status"] == "online"
     and not n.get("self")
 ]
@@ -171,33 +212,34 @@ if (
     or not 0 <= age <= 10
     or len(nodes) != 1
 ):
-    raise SystemExit("Machine IA indisponible")
+    raise SystemExit("Machine réceptrice indisponible")
 
 print(ipaddress.IPv4Address(nodes[0]["ip"]))
 PIPI
 )
 
-MAC_USER="matisserheaume-viale"
+MAC_USER="${SCRAPPING_MAC_USER:-matisserheaume-viale}"
+SSH_PORT="${SCRAPPING_SSH_PORT:-22}"
 
 bash script/transfert.sh "$ENVOI"
 
 echo
-echo_info "[8/8] Verification SHA-256 distante"
+echo_info "[8/8] Vérification de l'intégrité distante"
 
 if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
-    (cd "${SCRAPPING_DEST:?}/$RUN_ID" && shasum -a 256 -c SHA256SUMS.txt)
+    (cd "${SCRAPPING_DEST:?}/$RUN_ID" && shasum -a 256 -c SHA256SUMS.txt) | format_sha256
 else
     REMOTE_DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
     case "$REMOTE_DEST" in *[!a-zA-Z0-9_./~\-]*) echo_error "Destination distante invalide"; exit 1 ;; esac
-ssh -o BatchMode=yes \
+ssh -p "$SSH_PORT" -o BatchMode=yes \
     -o StrictHostKeyChecking=yes \
     -o ConnectTimeout=5 \
     "$MAC_USER@$MAC_IP" \
     "cd ${REMOTE_DEST%/}/$RUN_ID && \
-    shasum -a 256 -c SHA256SUMS.txt"
+    shasum -a 256 -c SHA256SUMS.txt" | format_sha256
 fi
 
-echo_success "Integrite distante : VALIDEE"
+echo_success "Intégrité distante : VALIDÉE"
 if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
     echo_detail "Destination locale : $SCRAPPING_DEST/$RUN_ID"
 else
@@ -208,5 +250,11 @@ fi
 FIN=$(date +%s)
 
 echo
-echo_success "Pipeline terminé et validé ($((FIN - DEBUT)) s)"
-echo_detail "Session : $RUN_ID"
+ECHO-COLOR "#B5A2ED" "========================================"
+echo_success "Pipeline terminé et validé"
+echo_detail "Session : $RUN_ID" 1
+echo_detail "Durée totale : $((FIN - DEBUT)) s" 1
+echo_detail "Intégrité distante : 100 %" 1
+echo_detail "Étapes validées : 8/8" 1
+echo_detail "Code de retour : 0" 1 1
+ECHO-COLOR "#B5A2ED" "========================================"

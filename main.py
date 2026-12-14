@@ -15,6 +15,8 @@ from openpyxl.utils import get_column_letter
 import threading
 import time
 
+from echo import echo as ECHO
+
 
 premiere_execution = 1
 liste_valeur_de_colonne = []
@@ -47,7 +49,7 @@ def recuperer_le_vrai_lien_telecharger_ensuite (html_lien, titre, header=None):
 # Récuperer le lien des pdf et les telecharger ensuite
     if html_lien and html_lien.get("href"):
         lien_pdf = urljoin (url, html_lien.get("href"))
-        print (lien_pdf)
+        ECHO.detail(lien_pdf, level=2)
         dossier_url = Path("PDF")
         dossier_url.mkdir(parents=True, exist_ok=True)
         fichier_pdf = dossier_url / f"{titre}.pdf"
@@ -59,13 +61,13 @@ def recuperer_le_vrai_lien_telecharger_ensuite (html_lien, titre, header=None):
             petite_soup=BeautifulSoup(html, "html5lib")
             data=json.loads(petite_soup.find("script", id="__NEXT_DATA__").string)
             if not data:
-                return print ("Erreur1")
+                return ECHO.error("Erreur1")
             vrai_lien=data.get("props", {}).get("pageProps", {}).get("previewPdfUrl")
             if not vrai_lien:
-                return print ("Erreur2")
+                return ECHO.error("Erreur2")
             return telecharger_fichier (vrai_lien, fichier_pdf, header=header)
         else:
-            print(f"Le fichier {titre}.pdf existe déjà")
+            ECHO.detail(f"Le fichier {titre}.pdf existe déjà", level=2)
 
 def creer_la_feuille_exel(liste_valeur_de_colonne, nom_colonne_composant):
     global premiere_execution
@@ -135,14 +137,14 @@ x=0
 thread_info = []
 thread_telechargement = []
 
-print ("Start")
+ECHO.info("Initialisation du scraping")
 
 # Pour chaque url du fichier lien.txt
 with open("liens.txt", "r", encoding="utf-8") as fichier:
     for ligne in fichier:
         url = ligne.strip()
         if url:
-            print(url)
+            ECHO.detail(url, level=1)
             with semaphore:
                 # Faire une requette .get 
                 response = requests.get(url, headers=HEADER)
@@ -174,7 +176,7 @@ with open("liens.txt", "r", encoding="utf-8") as fichier:
                     thread_telechargement.append(t2)
 
 
-    print("==Fin des urls==")
+    ECHO.success("Traitement des URL terminé")
 
     for tt in thread_info:
         tt.join()
@@ -184,7 +186,7 @@ with open("liens.txt", "r", encoding="utf-8") as fichier:
     for ttt in thread_telechargement:
         ttt.join()
        
-print("==Fin==")
+ECHO.success("Scraping terminé")
 
 
 # https://fr.moonbooks.org/Articles/Obtenir-une-liste-des-liens-dune-page-HTML-en-python/
