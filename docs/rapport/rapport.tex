@@ -142,7 +142,7 @@ Nous avons réparti les tâches selon nos contributions principales et collabor�
 
 \clearpage
 \section{Tests et résultats}
-Lors de la présentation, la version alors utilisée a été validée physiquement : le Raspberry Pi 5 sous Raspberry Pi OS ARM64 était relié au MacBook Pro par Ethernet. La découverte PIPI, le lancement SSH, le transfert SCP, le pipeline complet et la vérification d'intégrité ont fonctionné. Les modifications effectuées par la suite n'ont pas changé le comportement du projet; elles ont porté uniquement sur la documentation et la refactorisation des commentaires.
+Lors de la présentation, la version alors utilisée a été validée physiquement : le Raspberry Pi 5 sous Raspberry Pi OS ARM64 était relié au MacBook Pro par Ethernet. La découverte PIPI, le lancement SSH, le transfert SCP, le pipeline complet et la vérification d'intégrité ont fonctionné. Après la présentation, nous avons apporté des changements à la configuration, à la portabilité et à la documentation. Nous ne les avons pas retestés physiquement sur le Raspberry Pi.
 
 Avant le retrait du banc de test local, les scénarios \texttt{pipi-dir} et \texttt{all} ont réussi sur macOS Apple Silicon (code de retour 0). Ils utilisaient de vraies annonces UDP sur la boucle locale et une copie locale pour simuler le transfert; ils ne validaient ni le Raspberry Pi ni une connexion SSH/SCP réelle.
 
@@ -176,6 +176,6 @@ Bien que les fonctionnalités utilisées dans notre projet soient opérationnell
 Cependant, dans le cadre d'Intelligent-Scrapping, les fonctionnalités d'ECHO utilisées n'ont causé aucun problème affectant l'exécution des tâches, la validité des résultats ou le transfert des fichiers lors de nos essais. Nous avons donc atteint les objectifs du projet malgré le développement encore incomplet de cette bibliothèque.
 
 \section{Conclusion}
-Nous avons pratiqué processus, threads, synchronisation, sockets et redirections, tout en distinguant démonstration physique et tests locaux. Nous pourrons fiabiliser le scraper et ECHO, puis répéter les essais sur le matériel. Le dépôt de remise est la \href{https://github.com/mistral400/Intelligent-Scrapping/tree/release/final-submission}{branche release/final-submission}.
+Nous avons pratiqué processus, threads, synchronisation, sockets et redirections, tout en distinguant démonstration physique et tests locaux. Nous pourrons fiabiliser le scraper et ECHO, puis répéter les essais sur le matériel. Le dépôt officiel est le \href{https://github.com/mistral400/Intelligent-Scrapping}{dépôt Intelligent-Scrapping sur GitHub}.
 
 \end{document}
