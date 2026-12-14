@@ -1,0 +1,84 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=0.5in]{geometry}
+\usepackage{microtype}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{limoilou}{HTML}{A71930}
+\definecolor{gris}{HTML}{39424E}
+\hypersetup{colorlinks=true,linkcolor=gris,urlcolor=limoilou}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1pt}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{3pt plus 1pt minus 1pt}{1pt}{\normalfont\normalsize\bfseries\color{limoilou}}}
+\makeatother
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{0pt}
+
+\begin{document}
+\small
+
+\begin{center}
+{\Large\bfseries Intelligent-Scrapping}\par
+\vspace{1pt}
+{\normalsize Rapport final}\par
+\vspace{3pt}
+\textbf{Cégep Limoilou} \quad | \quad Systèmes d'exploitation, 243-315-LI \quad | \quad Automne 2026\par
+Rin-Élysé Baudelet \quad | \quad 14 décembre 2026\par
+Matisse Rhéaume-Viale et Faïçal Olaladé Agnila Akibou
+\end{center}
+\vspace{-4pt}
+\hrule
+\vspace{2pt}
+
+\section{Présentation et objectifs}
+Nous avons réalisé Intelligent-Scrapping pour automatiser la collecte de renseignements sur des composants électroniques de LCSC. À partir des adresses de \texttt{liens.txt}, notre programme extrait les données des pages, télécharge les fiches techniques et produit un classeur Excel. Nous voulions aussi répartir le travail entre deux ordinateurs et vérifier que les fichiers reçus n'avaient pas été altérés.
+
+\section{Architecture et fonctionnement}
+Le Raspberry Pi 5 sous Raspberry Pi OS ARM64 exécute le scraping et le pipeline. Le MacBook Pro sous macOS reçoit les résultats. Les machines sont reliées par Ethernet. Le service PIPI découvre leurs rôles sur le réseau local avec des annonces UDP. Cette découverte ne transporte pas les fichiers : SSH lance le travail à distance, SCP envoie l'export, puis SSH sert à vérifier ses sommes SHA-256.
+
+\begin{center}
+\begin{tikzpicture}[>=stealth, every node/.style={font=\scriptsize}]
+  \node[draw=gris,rounded corners,fill=gray!5,align=center,minimum width=3.1cm,minimum height=0.85cm] (mac) at (0,0) {\textbf{MacBook Pro}\\macOS -- rôle receiver};
+  \node[draw=gris,rounded corners,fill=gray!5,align=center,minimum width=3.1cm,minimum height=0.85cm] (pi) at (8,0) {\textbf{Raspberry Pi 5}\\Raspberry Pi OS -- rôle scraping};
+  \draw[->,color=limoilou] ([yshift=0.28cm]mac.east) -- node[above,align=center]{SSH : lancer \texttt{pi.bash}} ([yshift=0.28cm]pi.west);
+  \draw[<->,dashed,color=gris] (mac.east) -- node[above,fill=white,inner sep=1pt]{UDP : annonces PIPI} (pi.west);
+  \draw[->,color=limoilou] ([yshift=-0.28cm]pi.west) -- node[below,align=center]{SCP : résultats; SSH : sommes} ([yshift=-0.28cm]mac.east);
+\end{tikzpicture}
+\end{center}
+
+Le pipeline suit huit étapes : vérifier les dépendances; contrôler que PIPI est prêt; lancer le scraper Python; valider le nombre de lignes Excel et de PDF; recueillir les métadonnées; générer et vérifier les sommes SHA-256; transférer l'export; puis contrôler les sommes sur le Mac. Le scraper crée \texttt{Composanto.xlsx} et les PDF. Notre bibliothèque ECHO présente les états et les erreurs en terminal, avec couleurs et animation seulement lorsque la sortie est un TTY.
+
+\section{Concepts de systèmes d'exploitation}
+Les lanceurs démarrent les services PIPI en arrière-plan et conservent leur PID avec \texttt{\$!}. À la fin ou à l'interruption, un \texttt{trap} appelle le nettoyage; \texttt{kill} envoie le signal d'arrêt et \texttt{wait} récupère la fin du processus. Le contrôle \texttt{kill -0} vérifie qu'un service tourne sans lui envoyer de signal d'arrêt.
+
+Dans le scraper, des threads traitent l'extraction et le téléchargement pendant le parcours des pages. La boucle encadre le traitement des URL avec un sémaphore de valeur trois, et un mutex protège la liste partagée de données lors des écritures concurrentes. PIPI utilise des sockets UDP, une boucle d'attente et des annonces répétées pour repérer les nœuds et rafraîchir leur état.
+
+Le pipeline combine processus, codes de retour et redirections. Il duplique la sortie vers le terminal et un journal avec \texttt{tee}, retire les codes ANSI du journal avec un pipe vers \texttt{sed} et utilise le descripteur 3 pour garder la sortie du spinner séparée. ECHO teste le TTY avant d'animer. Les codes d'erreur remontent aux scripts appelants et arrêtent les étapes suivantes. Les lanceurs gardent leurs permissions d'exécution; journaux, registres, exports et fichiers temporaires sont créés par le compte courant. PIPI remplace son registre JSON par un fichier temporaire pour éviter une lecture partielle. Enfin, les sommes SHA-256 sont recalculées après transfert pour repérer une corruption.
+
+\section{Répartition du travail}
+Matisse Rhéaume-Viale a principalement réalisé les scripts Bash, l'orchestration Linux et macOS, les communications, PIPI, ECHO et les étapes du pipeline. Faïçal Olaladé Agnila Akibou a principalement développé le scraper Python, l'extraction des données, le téléchargement des fiches et la création du classeur. Nous avons collaboré avec Git et GitHub pour intégrer le travail et conserver son historique.\footnote{Le fichier MIT du dépôt nomme actuellement Matisse Rhéaume-Viale comme titulaire du droit d'auteur. L'attribution de la licence au travail conjoint reste à confirmer avant la remise.}
+
+\section{Tests et résultats}
+Lors de notre présentation à l'enseignante, la version présentée a été validée physiquement : Raspberry Pi 5 sous Raspberry Pi OS ARM64, lien Ethernet avec le Mac, découverte UDP, lancement SSH, transfert SCP, pipeline distribué et vérification d'intégrité. La démonstration complète a fonctionné.
+
+Après les changements de configuration de la branche, nous avons relancé deux fois le scénario local \texttt{all} sur macOS Apple Silicon, avant cette mise à jour documentaire. Le parcours nominal s'est terminé et les scénarios ont détecté une corruption, un échec de copie, l'absence du nœud receiver et une dépendance manquante. Les annonces UDP circulaient entre deux processus locaux; le transfert était remplacé par une copie dans un dossier temporaire. Ces essais locaux ne sont pas des essais SSH/SCP et ne retestent pas le Raspberry Pi. Les modifications de finalisation n'ont pas été validées physiquement.
+
+\section{Conclusion}
+Nous avons relié un scraper à un pipeline distribué et mis en pratique les processus, la synchronisation, les sockets, les flux et la vérification de fichiers. Le projet nous a aussi appris à distinguer une découverte réseau, un transfert local simulé et un transfert réel. Une amélioration future serait de refaire les essais physiques sur la version finale et de rendre le scraper plus résistant aux lenteurs du site source.
+
+\vspace{-2pt}
+\footnotesize\textbf{Code du projet :} \url{https://github.com/mistral400/Intelligent-Scrapping}
+
+\end{document}
