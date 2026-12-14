@@ -144,7 +144,7 @@ Nous avons réparti les tâches selon nos contributions principales et collabor�
 \section{Tests et résultats}
 Lors de la présentation, la version alors utilisée a été validée physiquement : le Raspberry Pi 5 sous Raspberry Pi OS ARM64 était relié au MacBook Pro par Ethernet. La découverte PIPI, le lancement SSH, le transfert SCP, le pipeline complet et la vérification d'intégrité ont fonctionné. Les modifications effectuées par la suite n'ont pas changé le comportement du projet; elles ont porté uniquement sur la documentation et la refactorisation des commentaires.
 
-Après la correction du test de configuration et la résolution locale des conflits avec \texttt{main}, les commandes \texttt{bash tests/local/run.sh pipi-dir} et \texttt{bash tests/local/run.sh all} ont réussi sur macOS Apple Silicon (code de retour 0). Les tests utilisent de vraies annonces UDP sur la boucle locale et une copie locale pour simuler le transfert; ils ne valident ni le Raspberry Pi ni une connexion SSH/SCP réelle.
+Avant le retrait du banc de test local, les scénarios \texttt{pipi-dir} et \texttt{all} ont réussi sur macOS Apple Silicon (code de retour 0). Ils utilisaient de vraies annonces UDP sur la boucle locale et une copie locale pour simuler le transfert; ils ne validaient ni le Raspberry Pi ni une connexion SSH/SCP réelle.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.2}
@@ -154,7 +154,7 @@ Après la correction du test de configuration et la résolution locale des confl
 \hline
 Présentation physique & PIPI/UDP, SSH, SCP, les huit étapes et SHA-256 ont fonctionné sur le réseau Ethernet Pi--Mac. \\
 \hline
-\texttt{pipi-dir} & Lanceur Pi, pipeline et transfert trouvent le registre hors du dépôt; test local réussi. \\
+\texttt{pipi-dir} & Le lanceur Pi, le pipeline et le transfert ont trouvé le registre hors du dépôt dans le scénario exécuté avant le retrait du banc. \\
 \hline
 \texttt{all} & Parcours normal réussi; corruption, transfert impossible, nœud absent et dépendance manquante détectés. \\
 \hline

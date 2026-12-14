@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
-# ===== Configuration =====
+# Configuration (debuggé avec l'aide de CHAT GPT)
 MAC_USER="${SCRAPPING_MAC_USER:-matisserheaume-viale}"
 PORT="${SCRAPPING_SSH_PORT:-22}"
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
@@ -48,20 +48,20 @@ PY
 echo_detail "Adresse IP du Mac : $MAC_IP" 1
 DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
 
-# ===== 1. Vérifier le nombre d'arguments =====
+# Vérifier le nombre d'arguments
 if [ $# -ne 1 ]; then
     echo_error "Erreur : vous devez fournir exactement 1 fichier ou dossier"
     echo_detail "Usage : ./transfert.sh nom_fichier"
     exit 1
 fi
 
-# ===== 2. Vérifier l'existence =====
+# Vérifier l'existence
 if [ ! -e "$1" ]; then
     echo_error "Erreur : l'élément '$1' n'existe pas"
     exit 1
 fi
 
-# ===== 3. Nom sans chemin + vérifier fichier ou dossier =====
+# Nom sans chemin + vérifier fichier ou dossier
 NOM=$(basename "$1")
 if [ -f "$1" ]; then
     TYPE="fichier"
@@ -92,10 +92,10 @@ else
     exit 1
 fi
 
-# ===== 5. Cible construite à partir des variables =====
+# Cible construite à partir des variables
 CIBLE="${MAC_USER}@${MAC_IP}:${DEST}"
 
-# ===== 6. Transférer les fichiers =====
+# Transférer les fichiers
 
 scp_args=(-P "$PORT" -o BatchMode=yes
           -o StrictHostKeyChecking=yes
@@ -115,5 +115,5 @@ else
     echo_error "Erreur : le transfert a échoué"
 fi
 
-# ===== 8. Message de fin + code de retour =====
+# Message de fin + code de retour
 exit $REPLY

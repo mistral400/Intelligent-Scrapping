@@ -52,7 +52,6 @@ Le scraper lit les URL de `liens.txt`, envoie des requêtes avec `requests` et a
 ├── liens.txt               # Liste des composants à traiter
 ├── echo/                   # Bibliothèque d’affichage Bash et Python
 ├── script/                 # Vérification, scraping, transfert, métadonnées
-├── tests/local/             # Scénarios isolés et benchmark HTML
 ├── docs/scripts/            # Documentation technique des scripts
 ├── Backup/                  # Copie historique du programme Python
 ├── PDF/                     # Fiches générées à l'exécution
@@ -133,22 +132,11 @@ Pour démarrer uniquement la découverte à la main, exécutez sur chaque machin
 
 Chaque exécution crée un identifiant horodaté et un journal `logs/<identifiant>.log` sur le Pi. Le dossier `resultats/<identifiant>/` conserve les anciens résultats déplacés, l’export préparé et les métadonnées. Le Mac reçoit le dossier horodaté, contenant `Composanto.xlsx`, les PDF, `informations.txt` et `SHA256SUMS.txt`. Les sorties brutes temporaires `Composanto.xlsx` et `PDF/` sont remplacées/archivées à l’étape d’extraction.
 
-## Tests locaux
-
-Depuis la racine :
-
-```bash
-bash tests/local/run.sh all
-bash tests/local/run.sh benchmark
-```
-
-`all` exécute la réussite puis les scénarios d’erreur attendus, dont un essai ciblé de `PIPI_DIR` hors du dépôt. `benchmark` répète cinq fois le pipeline local. Le banc utilise de vraies annonces UDP sur la boucle locale, mais remplace le transfert par une copie locale. Ces tests ne valident ni SSH/SCP entre les deux machines ni le Raspberry Pi. Les commandes et limites sont décrites dans [tests-locaux](docs/scripts/tests-locaux.md).
-
-## Validation de la présentation et état de cette branche
+## Validation
 
 Lors de notre présentation à l’enseignante, nous avons validé physiquement sur le Raspberry Pi 5 sous Raspberry Pi OS ARM64 la communication Ethernet avec le MacBook Pro, la découverte PIPI par UDP, le lancement distant par SSH, le transfert SCP, le pipeline complet et la vérification SHA-256 des fichiers reçus. La démonstration a fonctionné.
 
-Après correction du test PIPI_DIR et résolution locale des conflits avec `main`, `bash tests/local/run.sh pipi-dir` et `bash tests/local/run.sh all` ont réussi sur macOS Apple Silicon (code de retour 0). `all` valide les annonces UDP sur la boucle locale, le parcours normal et quatre erreurs simulées; le transfert reste une copie locale. Cette branche n’a pas été retestée physiquement sur le Pi ni par un transfert SCP réel. Le détail des deux niveaux de validation figure dans [tests-locaux](docs/scripts/tests-locaux.md).
+Avant le retrait du banc `tests/local/`, les scénarios `pipi-dir` et `all` ont réussi sur macOS Apple Silicon. Ils utilisaient des annonces UDP sur la boucle locale et une copie pour simuler le transfert; ils ne validaient ni SSH/SCP réel ni le Raspberry Pi. Les scripts de test ne sont plus inclus dans le dépôt et ne peuvent donc plus être relancés depuis cette version.
 
 ## Limites connues
 
@@ -174,7 +162,6 @@ Notre travail original est distribué conjointement par Matisse Rhéaume-Viale e
 - [PIPI](docs/scripts/PIPI.md)
 - [Lanceur Mac](docs/scripts/mac.bash.md)
 - [Lanceur Raspberry Pi](docs/scripts/pi.bash.md)
-- [Tests locaux](docs/scripts/tests-locaux.md)
 - [Rapport final (PDF)](docs/rapport/rapport.pdf)
 - [Source LaTeX du rapport](docs/rapport/rapport.tex)
 - [Index des scripts](docs/scripts/)
