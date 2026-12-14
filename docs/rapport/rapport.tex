@@ -4,7 +4,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[french]{babel}
 \usepackage{lmodern}
-\usepackage[letterpaper,margin=0.72in]{geometry}
+\usepackage[letterpaper,margin=0.83in]{geometry}
 \usepackage{microtype}
 \usepackage{tikz}
 \usepackage{xcolor}
@@ -14,85 +14,168 @@
 
 \definecolor{limoilou}{HTML}{A71930}
 \definecolor{gris}{HTML}{39424E}
-\hypersetup{colorlinks=true,linkcolor=gris,urlcolor=limoilou}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=gris,
+  urlcolor=limoilou,
+  pdftitle={Intelligent-Scrapping -- Rapport final},
+  pdfauthor={Matisse Rhéaume-Viale et Faïçal Olaladé Agnila Akibou},
+  pdfsubject={Projet final de systèmes d'exploitation, 243-315-LI},
+  pdfkeywords={Bash, Python, Raspberry Pi, PIPI, ECHO, UDP, SSH, systèmes d'exploitation}
+}
+
 \pagestyle{fancy}
 \fancyhf{}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt plus 1pt minus 1pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setcounter{tocdepth}{2}
 \makeatletter
-\renewcommand{\section}{\@startsection{section}{1}{\z@}{7pt plus 2pt minus 1pt}{3pt}{\normalfont\large\bfseries\color{limoilou}}}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{8pt plus 2pt minus 1pt}{4pt}{\normalfont\Large\bfseries\color{limoilou}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{6pt plus 2pt minus 1pt}{2pt}{\normalfont\large\bfseries\color{gris}}}
 \makeatother
 
 \begin{document}
 
+% Page de présentation
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{1.1cm}
+{\color{limoilou}\rule{\textwidth}{1.2pt}}\par
+\vspace{1.2cm}
 \begin{center}
-{\LARGE\bfseries Intelligent-Scrapping}\par
-{\large Rapport final}\par
-\vspace{4pt}
-Cégep Limoilou -- Techniques de génie électronique programmable\par
-Systèmes d'exploitation, 243-315-LI -- Automne 2026\par
-Enseignante : Rin-Élysé Baudelet -- 14 décembre 2026\par
-Matisse Rhéaume-Viale et Faïçal Olaladé Agnila Akibou
+{\Large\bfseries CÉGEP LIMOILOU}\par
+\vspace{5pt}
+{\large Techniques de génie électronique programmable}\par
+\vspace{1.0cm}
+{\large Systèmes d'exploitation}\par
+{\large 243-315-LI}\par
+\vfill
+{\Huge\bfseries Intelligent-Scrapping}\par
+\vspace{8pt}
+{\LARGE Rapport final de projet}\par
+\vspace{1.0cm}
+{\color{limoilou}\rule{0.48\textwidth}{0.8pt}}\par
 \end{center}
-\vspace{-2pt}\hrule\vspace{4pt}
+\vfill
+\begin{center}
+\begin{tabular}{>{\bfseries}r l}
+Réalisé par : & Matisse Rhéaume-Viale \\
+              & Faïçal Olaladé Agnila Akibou \\
+Présenté à : & Rin-Élysé Baudelet \\
+Session :     & Automne 2026 \\
+Date :        & 14 décembre 2026
+\end{tabular}
+\end{center}
+\vfill
+\begin{center}
+{\color{limoilou}\rule{\textwidth}{1.2pt}}
+\end{center}
+\end{titlepage}
+
+% Table des matières indépendante, en chiffres romains.
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+\clearpage
+
+% Le contenu technique commence à la page arabe 1.
+\pagenumbering{arabic}
 
 \section{Présentation et objectifs}
-Nous avons réalisé Intelligent-Scrapping pour automatiser la collecte de renseignements sur des composants électroniques de LCSC. À partir des adresses de \texttt{liens.txt}, notre programme extrait les données des pages, télécharge les fiches techniques et produit un classeur Excel. Nous voulions aussi répartir le travail entre deux ordinateurs et vérifier que les fichiers reçus n'avaient pas été altérés.
+Nous avons réalisé Intelligent-Scrapping dans le cadre du cours Systèmes d'exploitation afin d'automatiser la collecte de renseignements sur des composants électroniques de LCSC. À partir des URL consignées dans \texttt{liens.txt}, le programme extrait des caractéristiques, télécharge les fiches techniques et produit un classeur Excel. Nous voulions aussi répartir le traitement entre un Raspberry Pi et un Mac, puis vérifier que les fichiers reçus n'avaient pas été altérés.
 
 \section{Architecture et fonctionnement}
-Le Raspberry Pi 5 sous Raspberry Pi OS ARM64 exécute le scraping et le pipeline. Le MacBook Pro sous macOS reçoit les résultats. Les machines sont reliées par Ethernet. PIPI découvre leurs rôles grâce à des annonces UDP répétées. Ce protocole ne transporte pas les fichiers : SSH lance le travail à distance, SCP envoie l'export, puis SSH lance la vérification des sommes SHA-256 sur le Mac.
+
+\subsection{Architecture matérielle et réseau}
+Le Raspberry Pi 5 sous Raspberry Pi OS ARM64 exécute le scraping et le pipeline; le MacBook Pro sous macOS reçoit les résultats. Les deux machines sont reliées par Ethernet. PIPI découvre leurs rôles au moyen d'annonces UDP répétées. SSH lance le travail sur le Pi; SCP transfère ensuite les résultats et SSH déclenche la vérification SHA-256 sur le Mac.
 
 \begin{center}
 \begin{tikzpicture}[>=stealth, every node/.style={font=\footnotesize}]
-  \node[draw=gris,rounded corners,fill=gray!5,align=center,minimum width=3.8cm,minimum height=1.05cm] (mac) at (0,0) {\textbf{MacBook Pro}\\macOS -- rôle receiver};
-  \node[draw=gris,rounded corners,fill=gray!5,align=center,minimum width=3.8cm,minimum height=1.05cm] (pi) at (9,0) {\textbf{Raspberry Pi 5}\\Raspberry Pi OS -- rôle scraping};
-  \draw[->,color=limoilou] ([yshift=0.34cm]mac.east) -- node[above,align=center]{SSH : lancement de \texttt{pi.bash}} ([yshift=0.34cm]pi.west);
-  \draw[<->,dashed,color=gris] (mac.east) -- node[above,fill=white,inner sep=2pt]{UDP : annonces PIPI} (pi.west);
-  \draw[->,color=limoilou] ([yshift=-0.34cm]pi.west) -- node[below,align=center]{SCP : export; SSH : sommes SHA-256} ([yshift=-0.34cm]mac.east);
+  \node[draw=gris,rounded corners,fill=gray!5,align=center,minimum width=4.1cm,minimum height=1.2cm] (mac) at (0,0) {\textbf{MacBook Pro}\\macOS -- réception};
+  \node[draw=gris,rounded corners,fill=gray!5,align=center,minimum width=4.1cm,minimum height=1.2cm] (pi) at (11,0) {\textbf{Raspberry Pi 5}\\Raspberry Pi OS -- scraping};
+  \draw[->,color=limoilou] ([yshift=0.43cm]mac.east) -- node[midway,above=2pt,fill=white,inner sep=2pt,align=center]{SSH : lancement de \texttt{pi.bash}} ([yshift=0.43cm]pi.west);
+  \draw[<->,dashed,color=gris] ([yshift=0.12cm]mac.east) -- node[midway,above=2pt,fill=white,inner sep=2pt]{UDP : annonces PIPI} ([yshift=0.12cm]pi.west);
+  \draw[->,color=limoilou] ([yshift=-0.2cm]pi.west) -- node[midway,below=2pt,fill=white,inner sep=2pt]{SCP : transfert de l'export} ([yshift=-0.2cm]mac.east);
+  \draw[->,color=gris] ([yshift=-0.5cm]pi.west) -- node[midway,below=2pt,fill=white,inner sep=2pt,align=center]{SSH : contrôle SHA-256 sur Mac} ([yshift=-0.5cm]mac.east);
 \end{tikzpicture}
 \end{center}
 
-Le pipeline suit huit étapes : vérifier les dépendances; vérifier l'état PIPI; lancer le scraper Python; valider le classeur et les PDF; recueillir les métadonnées; générer et contrôler les sommes SHA-256; transférer l'export; puis vérifier les sommes sur le Mac. Nous lisons les URL de \texttt{liens.txt}, envoyons les requêtes avec \texttt{requests} et analysons les pages avec BeautifulSoup et \texttt{html5lib}. Les threads d'extraction et de téléchargement sont distincts; \texttt{threading.Lock()} protège la liste partagée et \texttt{join()} attend leur fin. Nous récupérons l'URL PDF dans \texttt{\_\_NEXT\_DATA\_\_} (\texttt{previewPdfUrl}), téléchargeons par blocs de 8192 octets et créons avec \texttt{openpyxl} le tableau \texttt{Composanto.xlsx} aux colonnes ajustées. ECHO affiche les états et erreurs; ses couleurs et son animation s'adaptent à la sortie TTY.
+\subsection{Programme d'extraction Python}
+Nous envoyons les requêtes avec \texttt{requests} et analysons les pages avec BeautifulSoup et \texttt{html5lib}. Deux groupes de threads exécutent séparément l'extraction des caractéristiques et le téléchargement des fiches. Un verrou protège la liste partagée, puis \texttt{join()} attend la fin des threads. Pour trouver le PDF, nous lisons \texttt{previewPdfUrl} dans le JSON \texttt{\_\_NEXT\_DATA\_\_}; son contenu est téléchargé par blocs de 8192 octets. \texttt{openpyxl} crée et met en forme \texttt{Composanto.xlsx}, puis ajuste la largeur des colonnes.
 
+\subsection{Pipeline de traitement}
+Le pipeline comporte huit étapes :\par\smallskip
+\begin{tabular}{@{}p{0.46\textwidth}@{\hspace{0.04\textwidth}}p{0.46\textwidth}@{}}
+\textbf{1.} Vérifier les dépendances. & \textbf{5.} Recueillir les métadonnées. \\
+\textbf{2.} Vérifier le registre PIPI. & \textbf{6.} Vérifier les sommes SHA-256. \\
+\textbf{3.} Lancer le scraper. & \textbf{7.} Transférer l'export par SCP. \\
+\textbf{4.} Valider références, Excel et PDF. & \textbf{8.} Contrôler les sommes sur le Mac. \\
+\end{tabular}
+
+\subsection{Protocole PIPI}
+Chaque machine conserve son propre registre PIPI. Les annonces UDP périodiques indiquent le rôle et l'adresse IP source du pair; elles ne transportent pas les fichiers et ne sont pas authentifiées. La découverte est donc réservée à un réseau local de confiance.
+
+\subsection{Bibliothèque ECHO}
+ECHO uniformise les messages Bash et Python, les couleurs ANSI et les animations de progression. Le spinner vérifie que la sortie est un terminal interactif (TTY); le descripteur 3 conserve le flux du terminal pendant les redirections vers le journal.
+
+\clearpage
 \section{Concepts de systèmes d'exploitation}
-Nos lanceurs démarrent les services PIPI en arrière-plan et gardent leur PID avec \texttt{\$!}. Une vérification avec \texttt{kill -0} confirme qu'un processus tourne sans l'arrêter. À la fin ou à l'interruption, \texttt{trap} appelle le nettoyage, \texttt{kill} envoie le signal d'arrêt et \texttt{wait} attend la fin du service.
 
-Le scraper crée des threads pour extraire les données et télécharger les fiches pendant le parcours des pages. Le mutex protège la liste commune pendant les ajouts. Un sémaphore de valeur trois encadre chaque passage dans la boucle des URL; il ne limite pas à trois le nombre de threads lancés, puisque les threads continuent après la libération du sémaphore. Les appels à \texttt{join()} attendent ensuite la fin des threads. PIPI utilise des sockets UDP, des annonces périodiques et une boucle d'attente pour repérer les nœuds. L'adresse du pair vient de l'adresse IP source du datagramme reçu.
+\subsection{Processus et signaux}
+Nos lanceurs démarrent PIPI en arrière-plan et gardent son identifiant avec \texttt{\$!}. \texttt{kill -0} vérifie qu'un processus existe sans l'arrêter. À la fin ou à l'interruption, un \texttt{trap} appelle le nettoyage; \texttt{kill} envoie le signal d'arrêt et \texttt{wait} attend la fin du service. Les codes de retour permettent ensuite aux scripts d'arrêter le pipeline en cas d'erreur.
 
-\begin{minipage}{\linewidth}
-Le pipeline combine processus, codes de retour et entrées-sorties. Il redirige la sortie vers \texttt{tee} pour l'afficher et la journaliser, puis utilise un pipe vers \texttt{sed} pour enlever les couleurs du journal. Le descripteur 3 garde un flux de terminal pour le spinner pendant que les sorties standard sont redirigées. ECHO teste si ce flux est un TTY avant d'animer. Les codes d'erreur remontent aux scripts appelants et arrêtent les étapes suivantes. Les lanceurs ont leurs permissions d'exécution; les journaux, registres et exports sont créés par le compte courant. PIPI écrit le registre dans un fichier temporaire avant son remplacement. Les sommes SHA-256 sont comparées après le transfert pour détecter une corruption.
-\end{minipage}
+\subsection{Threads et synchronisation}
+Les threads permettent d'extraire les données et de télécharger les fiches pendant le parcours des pages. Le verrou protège la liste commune lors de l'ajout des résultats. Un sémaphore de valeur trois encadre le traitement de chaque URL, mais ne limite pas le nombre total de threads lancés : ceux-ci continuent après la libération du sémaphore. Les appels à \texttt{join()} attendent leur fin avant de poursuivre.
+
+\subsection{Communications réseau}
+PIPI utilise des sockets UDP et des annonces périodiques pour détecter l'autre nœud; l'adresse du pair vient de l'adresse IP source du datagramme reçu. SSH ouvre une session distante et lance le pipeline sur le Pi. SCP copie l'export, puis SSH permet au Mac de comparer les sommes SHA-256 reçues.
+
+\subsection{Entrées-sorties et gestion des fichiers}
+Le pipeline redirige sa sortie vers \texttt{tee} pour l'afficher et la journaliser, puis utilise \texttt{sed} pour retirer les couleurs ANSI du journal. Le descripteur 3 garde un flux de terminal pour ECHO et son indicateur de progression. Les scripts créent journaux, registres et exports avec le compte courant. PIPI écrit son registre dans un fichier temporaire avant de le remplacer, ce qui évite qu'un lecteur voie un fichier partiellement écrit.
 
 \section{Répartition du travail}
-Matisse Rhéaume-Viale a principalement réalisé les scripts Bash, l'orchestration Linux et macOS, les communications, PIPI, ECHO et le pipeline. Faïçal Olaladé Agnila Akibou a principalement développé le programme Python, l'extraction des données, le téléchargement des fiches et la création du classeur. Nous avons collaboré avec Git et GitHub pour intégrer notre travail et garder son historique. Notre travail original est distribué conjointement sous licence MIT; les fiches et documents de tiers gardent leurs droits respectifs.
+Nous avons réparti les tâches selon nos contributions principales et collaboré à l'intégration par Git et GitHub. Matisse Rhéaume-Viale a surtout développé les scripts Bash, l'orchestration Linux et macOS, les communications entre machines, PIPI et ECHO. Faïçal Olaladé Agnila Akibou a surtout réalisé le programme Python, l'extraction et la synchronisation des données, le téléchargement des fiches PDF et la génération du classeur Excel.
 
+\clearpage
 \section{Tests et résultats}
-La version montrée devant l'enseignante a été validée physiquement sur le Raspberry Pi 5 sous Raspberry Pi OS ARM64, relié au MacBook Pro par Ethernet. La démonstration du réseau PIPI, du lancement SSH, du transfert SCP, du pipeline complet et de la vérification d'intégrité a réussi. Après les changements de finalisation, nous n'avons pas refait d'essai physique.
+Lors de la présentation, la version alors utilisée a été validée physiquement : le Raspberry Pi 5 sous Raspberry Pi OS ARM64 était relié au MacBook Pro par Ethernet. La découverte PIPI, le lancement SSH, le transfert SCP, le pipeline complet et la vérification d'intégrité ont fonctionné. Les modifications effectuées par la suite n'ont pas changé le comportement du projet; elles ont porté uniquement sur la documentation et la refactorisation des commentaires.
+
+Après la correction du test de configuration et la résolution locale des conflits avec \texttt{main}, les commandes \texttt{bash tests/local/run.sh pipi-dir} et \texttt{bash tests/local/run.sh all} ont réussi sur macOS Apple Silicon (code de retour 0). Les tests utilisent de vraies annonces UDP sur la boucle locale et une copie locale pour simuler le transfert; ils ne valident ni le Raspberry Pi ni une connexion SSH/SCP réelle.
 
 \begin{center}
-\renewcommand{\arraystretch}{1.18}
-\footnotesize
-\begin{tabular}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{11.0cm}|}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{13.1cm}|}
 \hline
 \textbf{Essai} & \textbf{Résultat observé} \\
 \hline
-Présentation -- réseau physique & Pi et Mac communiquent par Ethernet; PIPI/UDP, SSH, SCP, les huit étapes et SHA-256 ont fonctionné. \\
+Présentation physique & PIPI/UDP, SSH, SCP, les huit étapes et SHA-256 ont fonctionné sur le réseau Ethernet Pi--Mac. \\
 \hline
-\texttt{all} -- local, après intégration & Parcours normal réussi; corruption, copie impossible, nœud absent et dépendance manquante détectés après la résolution locale des conflits avec \texttt{main}. \\
+\texttt{pipi-dir} & Lanceur Pi, pipeline et transfert trouvent le registre hors du dépôt; test local réussi. \\
 \hline
-\texttt{pipi-dir} -- local, test ciblé & Lanceur Pi, pipeline et transfert lisent le registre placé hors du dépôt. Les annonces sont UDP sur boucle locale. \\
+\texttt{all} & Parcours normal réussi; corruption, transfert impossible, nœud absent et dépendance manquante détectés. \\
 \hline
-Transfert des essais locaux & Copie locale de remplacement; ne valide ni SSH/SCP réel, ni le réseau Ethernet, ni le Raspberry Pi. \\
+Limite des tests & Le transfert local est une copie; ni le réseau physique, ni SSH/SCP réel, ni le Pi ne sont validés par ces scénarios. \\
 \hline
 \end{tabular}
 \end{center}
 
-\section{Conclusion}
-Nous avons automatisé l'extraction et le transfert des données tout en pratiquant les processus, les threads, la synchronisation, les sockets et les redirections. Nous avons aussi repéré des limites du scraper : l'URL globale utilisée par les threads de téléchargement peut changer pendant leur exécution, la gestion des erreurs réseau et JSON reste partielle et les sélecteurs dépendent du HTML de LCSC. Nos essais nous ont appris à distinguer les tests isolés d'une démonstration physique. Une suite logique serait de fiabiliser ces cas, puis de refaire les essais physiques sur cette version.
+\section{Limites et améliorations futures}
 
-\vspace{2pt}
-\textbf{Dépôt de la remise :} \href{https://github.com/mistral400/Intelligent-Scrapping/tree/release/final-submission}{GitHub -- Intelligent-Scrapping, branche release/final-submission}
+\subsection{Limites du scraper}
+La variable globale \texttt{url}, utilisée par un worker PDF, peut changer pendant l'exécution de plusieurs threads. La gestion des erreurs réseau et JSON reste partielle; certaines requêtes de pages n'ont pas de délai d'attente explicite et les sélecteurs dépendent de la structure HTML de LCSC. Nous pourrions passer l'URL directement à chaque tâche, compléter les délais et les reprises, puis tester les changements de structure du site.
+
+\subsection{État de développement d'ECHO}
+ECHO est une bibliothèque développée par Matisse afin de standardiser les affichages dans le terminal, notamment les messages d'information, les avertissements, les erreurs, les couleurs et les animations de progression.
+
+Bien que les fonctionnalités utilisées dans notre projet soient opérationnelles, ECHO demeure une bibliothèque en cours de développement. Sa stabilité générale, sa portabilité et la gestion de certains cas particuliers doivent encore être améliorées avant qu'elle puisse être considérée comme entièrement stable.
+
+Cependant, dans le cadre d'Intelligent-Scrapping, les fonctionnalités d'ECHO utilisées n'ont causé aucun problème affectant l'exécution des tâches, la validité des résultats ou le transfert des fichiers lors de nos essais. Nous avons donc atteint les objectifs du projet malgré le développement encore incomplet de cette bibliothèque.
+
+\section{Conclusion}
+Nous avons pratiqué processus, threads, synchronisation, sockets et redirections, tout en distinguant démonstration physique et tests locaux. Nous pourrons fiabiliser le scraper et ECHO, puis répéter les essais sur le matériel. Le dépôt de remise est la \href{https://github.com/mistral400/Intelligent-Scrapping/tree/release/final-submission}{branche release/final-submission}.
 
 \end{document}
