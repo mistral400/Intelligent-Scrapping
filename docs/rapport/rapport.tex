@@ -105,8 +105,8 @@ Le Raspberry Pi 5 sous Raspberry Pi OS ARM64 exécute le scraping et le pipeline
 \end{center}
 
 \subsection{Programme d'extraction Python}
-Le programme main.py automatise la collecte d'informations techniques et le téléchargement de fiches techniques (PDF) pour des composants électroniques à partir d'une liste d'URLs fournie dans liens.txt (catalogue LCSC). Les données extraites sont centralisées dans un classeur Excel structuré (Bom.xlsx), tandis que les PDF sont enregistrés dans un dossier dédié (PDF/).
-L'architecture repose sur une boucle principale qui lit les liens, effectue les requêtes HTTP (requests) avec un en-tête navigateur trompeur (User-Agent), analyse le DOM (BeautifulSoup avec le parseur html5lib) et délègue le traitement lourd ou réseau à des fils d'exécution (threading.Thread).
+Le programme main.py automatise la collecte d'informations et le téléchargement de fiches techniques (PDF) de composants électroniques à partir d'une liste d'URLs fournie dans le fichier liens.txt (catalogue LCSC). Les données extraites sont placer dans un classeur Excel (Bom.xlsx), tandis que les PDF sont enregistrés dans un dossier PDF.
+Le programme repose sur une boucle principale qui lit les liens, effectue les requêtes HTTP (requests) avec une en-tête navigateur trompeuse (User-Agent), analyse la reponse html (BeautifulSoup avec le parseur html5lib) et délègue le traitement à des Threads.
 
 
 \subsection{Pipeline de traitement}
