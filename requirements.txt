@@ -1,0 +1,5 @@
+# Dépendances utilisées par main.py (versions déjà présentes dans les tests locaux).
+requests==2.32.5
+beautifulsoup4==4.15.0
+html5lib==1.1
+openpyxl==3.1.5

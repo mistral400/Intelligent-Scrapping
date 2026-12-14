@@ -10,6 +10,7 @@ cd "$BASE_DIR"
 DEBUT=$(date +%s)
 RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
 DOSSIER="resultats/$RUN_ID"
+PIPI_REGISTRY="${PIPI_DIR:-$BASE_DIR}/pipi"
 
 mkdir -p logs "$DOSSIER"
 
@@ -53,11 +54,12 @@ bash script/verifier.sh
 echo
 echo_info "[2/8] Découverte du réseau PIPI"
 
-python3 - <<'PY'
+python3 - "$PIPI_REGISTRY" <<'PY'
 import json
+import sys
 from datetime import datetime, timezone
 
-with open("pipi") as f:
+with open(sys.argv[1]) as f:
     data = json.load(f)
 
 age = (
@@ -178,12 +180,13 @@ mkdir -p "$DOSSIER/envoi"
 mv "$EXPORT" "$ENVOI"
 
 # Identifier le Mac depuis le registre PIPI
-MAC_IP=$(python3 - <<'PIPI'
+MAC_IP=$(python3 - "$PIPI_REGISTRY" <<'PIPI'
 import json
 import ipaddress
+import sys
 from datetime import datetime, timezone
 
-with open("pipi") as f:
+with open(sys.argv[1]) as f:
     data = json.load(f)
 
 age = (
@@ -210,7 +213,8 @@ print(ipaddress.IPv4Address(nodes[0]["ip"]))
 PIPI
 )
 
-MAC_USER="matisserheaume-viale"
+MAC_USER="${SCRAPPING_MAC_USER:-matisserheaume-viale}"
+SSH_PORT="${SCRAPPING_SSH_PORT:-22}"
 
 bash script/transfert.sh "$ENVOI"
 
@@ -222,7 +226,7 @@ if [ "${SCRAPPING_LOCAL_TRANSFER:-0}" = 1 ]; then
 else
     REMOTE_DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
     case "$REMOTE_DEST" in *[!a-zA-Z0-9_./~\-]*) echo_error "Destination distante invalide"; exit 1 ;; esac
-ssh -o BatchMode=yes \
+ssh -p "$SSH_PORT" -o BatchMode=yes \
     -o StrictHostKeyChecking=yes \
     -o ConnectTimeout=5 \
     "$MAC_USER@$MAC_IP" \

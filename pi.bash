@@ -8,6 +8,7 @@ cd "$BASE_DIR"
 source echo/echo.sh
 
 BROADCAST="${PIPI_BROADCAST:-192.168.77.255}"
+PIPI_REGISTRY_DIR="${PIPI_DIR:-$BASE_DIR}"
 PIPI_PID=""
 
 cleanup() {
@@ -39,12 +40,13 @@ wait_network() {
 
         kill -0 "$PIPI_PID" 2>/dev/null || return 1
 
-        if python3 - <<'PY'
+        if python3 - "$PIPI_REGISTRY_DIR/pipi" <<'PY'
 import json
+import sys
 from datetime import datetime, timezone
 
 try:
-    with open("pipi") as f:
+    with open(sys.argv[1]) as f:
         data = json.load(f)
 
     age = (

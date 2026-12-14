@@ -9,7 +9,24 @@ source echo/echo.sh
 
 PI_IP="${PI_IP:-192.168.77.2}"
 PI_USER="${PI_USER:-matisserv}"
+PI_SSH_PORT="${PI_SSH_PORT:-22}"
 BROADCAST="${PIPI_BROADCAST:-192.168.77.255}"
+PI_PROJECT_DIR="${PI_PROJECT_DIR:-~/Intelligent-Scrapping}"
+case "$PI_PROJECT_DIR" in
+    \~/*) ;;
+    *) echo_error "PI_PROJECT_DIR doit être relatif au dossier personnel du Pi (~/...)"; exit 2 ;;
+esac
+PI_PROJECT_SUBDIR="${PI_PROJECT_DIR#\~/}"
+MAC_RESULTS_DIR="${MAC_RESULTS_DIR:-$HOME/Intelligent-Scrapping/resultats}"
+
+if ! [[ "$PI_SSH_PORT" =~ ^[0-9]+$ ]] || [ "$PI_SSH_PORT" -lt 1 ] || [ "$PI_SSH_PORT" -gt 65535 ]; then
+    echo_error "PI_SSH_PORT doit être compris entre 1 et 65535"
+    exit 2
+fi
+if ! [[ "$PI_PROJECT_SUBDIR" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+    echo_error "PI_PROJECT_DIR contient des caractères non pris en charge"
+    exit 2
+fi
 
 PIPI_PID=""
 
@@ -29,11 +46,21 @@ echo_info "INTELLIGENT-SCRAPPING — Mac"
 echo_detail "Raspberry Pi : $PI_IP" 1
 
 mkdir -p logs
-mkdir -p ~/Intelligent-Scrapping/resultats
+mkdir -p "$MAC_RESULTS_DIR"
 
 ECHO_QUIET_TASK=1 ECHO-SPIN \
     "Vérification du Raspberry Pi" \
     ping -c 1 "$PI_IP" >/dev/null
+
+python3 - "$BROADCAST" <<'PY'
+import ipaddress
+import sys
+
+try:
+    ipaddress.IPv4Address(sys.argv[1])
+except ipaddress.AddressValueError:
+    raise SystemExit("PIPI_BROADCAST doit être une adresse IPv4")
+PY
 
 echo_success "Raspberry Pi accessible"
 
@@ -55,11 +82,11 @@ echo_success "Nœud receiver démarré"
 
 echo_info "Lancement distant du pipeline"
 
-ssh -t "$PI_USER@$PI_IP" \
-    'cd ~/Intelligent-Scrapping && bash pi.bash'
+ssh -t -p "$PI_SSH_PORT" "$PI_USER@$PI_IP" \
+    "cd \"\$HOME/$PI_PROJECT_SUBDIR\" && PIPI_BROADCAST='$BROADCAST' bash pi.bash"
 
 echo_success "Exécution distribuée terminée"
 
-echo_detail "Résultats : ~/Intelligent-Scrapping/resultats"
+echo_detail "Résultats : $MAC_RESULTS_DIR"
 
-open ~/Intelligent-Scrapping/resultats
+open "$MAC_RESULTS_DIR"

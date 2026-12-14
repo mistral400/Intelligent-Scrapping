@@ -2,7 +2,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/echo/echo.sh"
 
 # ===== Configuration =====
-MAC_USER="matisserheaume-viale"
+MAC_USER="${SCRAPPING_MAC_USER:-matisserheaume-viale}"
+PORT="${SCRAPPING_SSH_PORT:-22}"
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 PROJET_DIR=$(dirname "$SCRIPT_DIR")
 REGISTRE="$PROJET_DIR/pipi"
@@ -40,7 +41,6 @@ PY
 }
 
 echo_detail "Adresse IP du Mac : $MAC_IP" 1
-PORT=22
 DEST="${SCRAPPING_DEST:-~/Intelligent-Scrapping/resultats/}"
 
 # ===== 1. Vérifier le nombre d'arguments =====
@@ -80,7 +80,7 @@ fi
 case "$DEST" in *[!a-zA-Z0-9_./~\-]*) echo_error "Destination distante invalide"; exit 1 ;; esac
 
 # ===== 4. Vérifier la connexion SSH + créer la destination =====
-if ssh -o BatchMode=yes -o ConnectTimeout=5 -p "$PORT" -T "$MAC_USER@$MAC_IP" "mkdir -p $DEST && echo OK" > /dev/null 2>&1; then
+if ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -p "$PORT" -T "$MAC_USER@$MAC_IP" "mkdir -p $DEST && echo OK" > /dev/null 2>&1; then
     echo_success "Connexion SSH : OK"
 else
     echo_error "Erreur : impossible de se connecter au Mac ($MAC_USER@$MAC_IP)"
