@@ -1,35 +1,72 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux, éditeurs et fichiers temporaires
+*~
+~$*
+*.swp
+*.swo
+*.tmp
+*.temp
+.#*
+.*.sw?
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+
+# Environnements virtuels
 .venv/
 venv/
+env/
 
-# Registre réseau PIPI
-/pipi
-.pipi*
-*.lock
-
-# Resultats generes
-/PDF/
-/Composanto.xlsx
-/resultats/
+# Journaux et résultats créés pendant l'exécution
 /logs/
+/resultats/
+/Composanto.xlsx
+/PDF/
+*.log
 
-# Sauvegardes et integration
-/sauvegarde-originale/
-/integration-collegue/
-*.bak
-*.bak.*
+# Cache des outils de tests et couverture
+/.pytest_cache/
+/.coverage
 
-# Fichiers de test
-/test_*
-/test.csv
-/test_dossier/
+# Registre, identité et verrou PIPI générés localement
+/pipi
+/.pipi-identity.json
+/.pipi.lock
 
-# macOS
-.DS_Store
-
-# Configuration privee
+# Configuration locale et secrets
 .env
+.env.*
+!.env.example
+/config.local.env
 *.pem
+*.key
+id_rsa
+id_ed25519
+
+# Outils de développement
+.vscode/
+.idea/
+
+# Artefacts de compilation
+build/
+dist/
+*.o
+*.a
+*.so
+*.dylib
+
+# Fichiers auxiliaires LaTeX du rapport (le .tex et le .pdf restent suivis)
+/docs/rapport/*.aux
+/docs/rapport/*.log
+/docs/rapport/*.out
+/docs/rapport/*.toc
+/docs/rapport/*.fls
+/docs/rapport/*.fdb_latexmk
+/docs/rapport/*.synctex.gz
+/docs/rapport/*.xdv
