@@ -52,19 +52,22 @@ Le scraper lit les URL de `liens.txt`, envoie des requêtes avec `requests` et a
 ├── liens.txt               # Liste des composants à traiter
 ├── echo/                   # Bibliothèque d’affichage Bash et Python
 ├── script/                 # Vérification, scraping, transfert, métadonnées
-├── docs/scripts/            # Documentation technique des scripts
-├── Backup/                  # Copie historique du programme Python
+├── docs/
+│   ├── rapport/             # Rapport final LaTeX et PDF
+│   └── scripts/             # Documentation technique
+├── requirements.txt        # Dépendances Python
+├── LICENSE                 # Licence du projet
 ├── PDF/                     # Fiches générées à l'exécution
 └── Composant.xlsx           # Classeur présent dans le dépôt
 ```
 
-`Fictif_PID.py`, `script_tr.sh` et `script/lancer-ancien.sh` sont des exemples historiques. Ils ne font pas partie du pipeline courant. `Backup/main.py`, `Digikey.html` et `Composant.xlsx` sont conservés comme références ou données du projet; le classeur `Composant.xlsx` n’est pas lu par les scripts actuels. `PDF/`, `Composanto.xlsx` et `resultats/` sont des sorties générées et ignorées par Git. Les quatre anciennes fiches encore présentes localement ne sont pas requises par les scripts ni par les tests.
+`Digikey.html` et `Composant.xlsx` sont conservés comme références ou données; le classeur `Composant.xlsx` n’est pas lu par les scripts actuels. `PDF/`, `Composanto.xlsx` et `resultats/` sont des sorties générées et ignorées par Git. Les fiches PDF déjà présentes localement ne sont pas requises par le pipeline.
 
 ## Prérequis
 
 Sur les deux machines : Bash, Python 3.9 ou plus récent, OpenSSH (`ssh` et `scp`) et une connexion réseau locale permettant les annonces UDP diffusées sur le réseau choisi. Python 3.9 est requis par la version épinglée de `requests`.
 
-Sur le Raspberry Pi, `pipeline.sh` requiert aussi `ping`, `stat`, `shasum` ou `sha256sum`, et les bibliothèques Python `requests`, `beautifulsoup4`, `html5lib` et `openpyxl`. Le scraper utilise `html5lib` pour analyser les pages source et le benchmark HTML l’utilise également. Le code ECHO n’a pas de dépendance Python externe. La bibliothèque standard est utilisée pour le reste (`sys`, `pathlib`, `urllib.parse`, `json`, `threading`, `time`, etc.).
+Sur le Raspberry Pi, `pipeline.sh` requiert aussi `ping`, `stat`, `shasum` ou `sha256sum`, et les bibliothèques Python `requests`, `beautifulsoup4`, `html5lib` et `openpyxl`. Le scraper utilise `html5lib` pour analyser les pages source. Le code ECHO n’a pas de dépendance Python externe. La bibliothèque standard est utilisée pour le reste (`sys`, `pathlib`, `urllib.parse`, `json`, `threading`, `time`, etc.).
 
 ## Installation Python
 
@@ -136,13 +139,12 @@ Chaque exécution crée un identifiant horodaté et un journal `logs/<identifian
 
 Lors de notre présentation à l’enseignante, nous avons validé physiquement sur le Raspberry Pi 5 sous Raspberry Pi OS ARM64 la communication Ethernet avec le MacBook Pro, la découverte PIPI par UDP, le lancement distant par SSH, le transfert SCP, le pipeline complet et la vérification SHA-256 des fichiers reçus. La démonstration a fonctionné.
 
-Avant le retrait du banc `tests/local/`, les scénarios `pipi-dir` et `all` ont réussi sur macOS Apple Silicon. Ils utilisaient des annonces UDP sur la boucle locale et une copie pour simuler le transfert; ils ne validaient ni SSH/SCP réel ni le Raspberry Pi. Les scripts de test ne sont plus inclus dans le dépôt et ne peuvent donc plus être relancés depuis cette version.
+Avant le retrait des scénarios de test locaux, `pipi-dir` et `all` ont réussi sur macOS Apple Silicon. Ils utilisaient des annonces UDP sur la boucle locale et une copie pour simuler le transfert; ils ne validaient ni SSH/SCP réel ni le Raspberry Pi. Ces scripts ne sont plus inclus dans le dépôt.
 
 ## Limites connues
 
 - Un essai local de transfert par copie ne prouve pas l’accès SSH/SCP ni l’intégrité d’un transfert réel entre machines.
 - L’exécution complète dépend du réseau, de l’accès au site source, de SSH activé sur le Mac et de clés d’hôte approuvées.
-- `script_tr.sh` utilise des options `ps` qui peuvent varier entre Linux et macOS; il est historique et n’est pas requis pour le pipeline.
 - La découverte PIPI est destinée à un réseau local de confiance; ses annonces UDP ne sont pas authentifiées.
 - Les requêtes des pages produit et de la page de fiche PDF n’ont pas de délai d’attente explicite; le téléchargement du fichier PDF, lui, utilise un délai de 30 secondes.
 - Le worker de téléchargement réutilise la variable globale `url`; plusieurs threads peuvent donc lire une URL modifiée par le parcours principal. La gestion des erreurs réseau et JSON est partielle, et les sélecteurs dépendent du HTML courant de LCSC.
