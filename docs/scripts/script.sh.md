@@ -2,7 +2,7 @@
 
 Ce script fait connaître chaque ordinateur à l’autre. Je l’ai séparé du pipeline parce que la découverte doit rester active pendant que le Raspberry Pi travaille.
 
-Le début du fichier trouve le dossier où se trouve le script, puis lance le code Python intégré. Le rôle choisi est `receiver` ou `scraping` (les anciennes identités `ia` sont migrées). `PIPI_DIR` permet de placer l’identité et le registre dans un dossier particulier. C’est pratique pour garder les données des deux nœuds séparées.
+Le début du fichier trouve le dossier où se trouve le script, puis lance le code Python intégré. Le rôle choisi est `receiver` ou `scraping` (les anciennes identités `ia` sont migrées). `PIPI_DIR` permet de placer l’identité et le registre dans un dossier particulier, absolu ou relatif à la racine du dépôt. C’est pratique pour garder les données des deux nœuds séparées. Le lanceur Pi, le pipeline et le script de transfert utilisent tous ce même chemin.
 
 ```python
 sock.sendto(json.dumps(payload, separators=(",", ":")).encode("utf-8"), DEST)

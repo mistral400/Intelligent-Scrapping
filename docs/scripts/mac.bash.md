@@ -6,7 +6,7 @@
 
 Le Mac doit disposer de Bash, Python 3, `ping`, `ssh`, `open` et d’une connexion réseau vers le Pi. Le compte SSH du Pi doit être accessible. Les valeurs par défaut sont `PI_IP=192.168.77.2`, `PI_USER=matisserv`, `PI_SSH_PORT=22`, `PIPI_BROADCAST=192.168.77.255`, `PI_PROJECT_DIR=~/Intelligent-Scrapping` et `MAC_RESULTS_DIR=$HOME/Intelligent-Scrapping/resultats`.
 
-Ces paramètres sont surchargés par variables d’environnement. `PIPI_PORT`, `PIPI_LISTEN_PORT`, `PIPI_CLUSTER` et `PIPI_DIR`, s’ils sont exportés dans le processus local, sont lus par `script.sh` lancé sur le Mac. Le script transmet l’adresse `PIPI_BROADCAST` au `pi.bash` distant. Le répertoire distant configuré par `PI_PROJECT_DIR` est interprété relativement au dossier personnel du compte Pi et ne devrait pas contenir d’espaces.
+Ces paramètres sont surchargés par variables d’environnement. `PIPI_PORT`, `PIPI_LISTEN_PORT`, `PIPI_CLUSTER` et `PIPI_DIR`, s’ils sont exportés dans le processus local, sont lus par `script.sh` lancé sur le Mac. Le lancement SSH ne transmet pas ces variables ni les chemins locaux du Mac. Sur le Pi, `pi.bash` charge son propre `config.local.env`; les paramètres PIPI communs doivent y avoir les mêmes valeurs. Le répertoire distant configuré par `PI_PROJECT_DIR` est interprété relativement au dossier personnel du compte Pi et ne devrait pas contenir d’espaces ni de segments `.` ou `..`.
 
 ## Ordre d’exécution
 

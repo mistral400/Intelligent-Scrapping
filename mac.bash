@@ -23,10 +23,13 @@ if ! [[ "$PI_SSH_PORT" =~ ^[0-9]+$ ]] || [ "$PI_SSH_PORT" -lt 1 ] || [ "$PI_SSH_
     echo_error "PI_SSH_PORT doit être compris entre 1 et 65535"
     exit 2
 fi
-if ! [[ "$PI_PROJECT_SUBDIR" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+if [ -z "$PI_PROJECT_SUBDIR" ] || ! [[ "$PI_PROJECT_SUBDIR" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
     echo_error "PI_PROJECT_DIR contient des caractères non pris en charge"
     exit 2
 fi
+case "/$PI_PROJECT_SUBDIR/" in
+    */../*|*/./*) echo_error "PI_PROJECT_DIR ne peut contenir . ou .. comme répertoire"; exit 2 ;;
+esac
 
 PIPI_PID=""
 
@@ -83,7 +86,7 @@ echo_success "Nœud receiver démarré"
 echo_info "Lancement distant du pipeline"
 
 ssh -t -p "$PI_SSH_PORT" "$PI_USER@$PI_IP" \
-    "cd \"\$HOME/$PI_PROJECT_SUBDIR\" && PIPI_BROADCAST='$BROADCAST' bash pi.bash"
+    "cd \"\$HOME/$PI_PROJECT_SUBDIR\" && bash pi.bash"
 
 echo_success "Exécution distribuée terminée"
 

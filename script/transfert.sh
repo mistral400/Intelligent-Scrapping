@@ -6,7 +6,12 @@ MAC_USER="${SCRAPPING_MAC_USER:-matisserheaume-viale}"
 PORT="${SCRAPPING_SSH_PORT:-22}"
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 PROJET_DIR=$(dirname "$SCRIPT_DIR")
-REGISTRE="$PROJET_DIR/pipi"
+PIPI_REGISTRY_DIR="${PIPI_DIR:-$PROJET_DIR}"
+case "$PIPI_REGISTRY_DIR" in
+    /*) ;;
+    *) PIPI_REGISTRY_DIR="$PROJET_DIR/$PIPI_REGISTRY_DIR" ;;
+esac
+REGISTRE="$PIPI_REGISTRY_DIR/pipi"
 
 MAC_IP=$(python3 - "$REGISTRE" <<'PY'
 import json

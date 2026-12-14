@@ -6,7 +6,7 @@ PIPI découvre le Raspberry Pi qui exécute le scraping et le Mac qui reçoit le
 
 Les valeurs par défaut du code sont le port UDP `45875`, l’adresse de diffusion `255.255.255.255`, le groupe `intelligent-scrapping`, une annonce toutes les `2.0` secondes et une expiration de `8.0` secondes. Le port doit être entre 1024 et 65535; l’adresse doit être IPv4; le nom de groupe doit comprendre de 1 à 80 caractères. Dans un réseau réel, il faut choisir une diffusion joignable depuis les deux machines. Le projet ne configure pas le réseau de l’hôte.
 
-`PIPI_PORT` remplace le port d’annonce et le port d’écoute par défaut. L’option `--port` remplace cette valeur pour un lancement. `PIPI_LISTEN_PORT` permet de choisir séparément le port local d’écoute. `PIPI_BROADCAST` / `--broadcast` choisit la destination d’annonce. `PIPI_CLUSTER` / `--cluster` identifie le groupe. `PIPI_DIR` déplace l’identité, le verrou et le registre; par défaut, ils sont placés à côté de `script.sh`.
+`PIPI_PORT` remplace le port d’annonce et le port d’écoute par défaut. L’option `--port` remplace cette valeur pour un lancement. `PIPI_LISTEN_PORT` permet de choisir séparément le port local d’écoute. `PIPI_BROADCAST` / `--broadcast` choisit la destination d’annonce. `PIPI_CLUSTER` / `--cluster` identifie le groupe. `PIPI_DIR` déplace l’identité, le verrou et le registre; par défaut, ils sont placés à côté de `script.sh`. Un chemin relatif pour `PIPI_DIR` est interprété depuis la racine du dépôt; un chemin absolu est utilisé tel quel.
 
 ## Rôles et annonces
 
@@ -22,7 +22,7 @@ Le destinataire valide le protocole, le groupe, l’UUID, le rôle et le nom d�
 
 ## Registre et états
 
-Le fichier `pipi` est remplacé atomiquement après écriture d’un fichier temporaire. Il comprend `protocol`, `cluster`, `updated_at`, `discovery_running`, `nodes`, `missing_roles`, `duplicate_roles` et `ready`. Chaque élément de `nodes` contient `id`, `hostname`, `role`, `ip`, `status`, `last_seen` et `self`. Le registre inclut le nœud local et les pairs connus. Un pair reste dans le registre après son départ, mais son état devient `offline` après huit secondes sans annonce.
+Le fichier `pipi` est remplacé atomiquement après écriture d’un fichier temporaire. Il comprend `protocol`, `cluster`, `updated_at`, `discovery_running`, `nodes`, `missing_roles`, `duplicate_roles` et `ready`. Chaque élément de `nodes` contient `id`, `hostname`, `role`, `ip`, `status`, `last_seen` et `self`. Le registre inclut le nœud local et les pairs connus. L’adresse IP d’un pair est l’adresse source fournie avec le datagramme par `recvfrom`; ce n’est pas le port source UDP. Un pair reste dans le registre après son départ, mais son état devient `offline` après huit secondes sans annonce.
 
 Le service marque un rôle manquant s’il ne voit aucun nœud en ligne pour ce rôle et un doublon s’il en voit plus d’un. `ready` vaut vrai uniquement si le service tourne et qu’il y a exactement un nœud en ligne de chaque rôle. À l’arrêt par SIGINT ou SIGTERM, le service ferme la socket et écrit un registre avec `discovery_running: false` et `ready: false`.
 

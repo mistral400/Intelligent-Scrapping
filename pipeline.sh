@@ -10,7 +10,12 @@ cd "$BASE_DIR"
 DEBUT=$(date +%s)
 RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
 DOSSIER="resultats/$RUN_ID"
-PIPI_REGISTRY="${PIPI_DIR:-$BASE_DIR}/pipi"
+PIPI_REGISTRY_DIR="${PIPI_DIR:-$BASE_DIR}"
+case "$PIPI_REGISTRY_DIR" in
+    /*) ;;
+    *) PIPI_REGISTRY_DIR="$BASE_DIR/$PIPI_REGISTRY_DIR" ;;
+esac
+PIPI_REGISTRY="$PIPI_REGISTRY_DIR/pipi"
 
 mkdir -p logs "$DOSSIER"
 

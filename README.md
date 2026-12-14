@@ -51,15 +51,15 @@ Le pipeline comporte huit étapes :
 ├── tests/local/             # Scénarios isolés et benchmark HTML
 ├── docs/scripts/            # Documentation technique des scripts
 ├── Backup/                  # Copie historique du programme Python
-├── PDF/                     # Fiches PDF présentes dans le dépôt
+├── PDF/                     # Fiches générées à l'exécution
 └── Composant.xlsx           # Classeur présent dans le dépôt
 ```
 
-`Fictif_PID.py`, `script_tr.sh` et `script/lancer-ancien.sh` sont des exemples historiques. Ils ne font pas partie du pipeline courant. `Backup/main.py`, `Digikey.html`, les PDF et `Composant.xlsx` sont conservés comme références ou données du projet; le classeur `Composant.xlsx` n’est pas lu par les scripts actuels. Les sorties d’exécution telles que `Composanto.xlsx`, `PDF/` et `resultats/` sont ignorées par Git.
+`Fictif_PID.py`, `script_tr.sh` et `script/lancer-ancien.sh` sont des exemples historiques. Ils ne font pas partie du pipeline courant. `Backup/main.py`, `Digikey.html` et `Composant.xlsx` sont conservés comme références ou données du projet; le classeur `Composant.xlsx` n’est pas lu par les scripts actuels. `PDF/`, `Composanto.xlsx` et `resultats/` sont des sorties générées et ignorées par Git. Les quatre anciennes fiches encore présentes localement ne sont pas requises par les scripts ni par les tests.
 
 ## Prérequis
 
-Sur les deux machines : Bash, Python 3.8 ou plus récent, OpenSSH (`ssh` et `scp`) et une connexion réseau locale permettant les annonces UDP diffusées sur le réseau choisi.
+Sur les deux machines : Bash, Python 3.9 ou plus récent, OpenSSH (`ssh` et `scp`) et une connexion réseau locale permettant les annonces UDP diffusées sur le réseau choisi. Python 3.9 est requis par la version épinglée de `requests`.
 
 Sur le Raspberry Pi, `pipeline.sh` requiert aussi `ping`, `stat`, `shasum` ou `sha256sum`, et les bibliothèques Python `requests`, `beautifulsoup4`, `html5lib` et `openpyxl`. Le scraper utilise `html5lib` pour analyser les pages source et le benchmark HTML l’utilise également. Le code ECHO n’a pas de dépendance Python externe. La bibliothèque standard est utilisée pour le reste (`sys`, `pathlib`, `urllib.parse`, `json`, `threading`, `time`, etc.).
 
@@ -72,6 +72,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
+
+Quand `pi.bash` est lancé à distance, il ajoute automatiquement `.venv/bin` au début du `PATH` si `.venv/bin/python3` existe. Il utilise autrement le Python système déjà disponible; il n’est donc pas nécessaire d’activer manuellement le venv dans le shell SSH.
 
 Sur macOS, Python 3 peut être installé depuis python.org ou Homebrew. Activez ensuite SSH dans Réglages système > Général > Partage > Connexion à distance. La clé d’hôte du Mac doit être connue du Raspberry Pi avant le transfert non interactif.
 
@@ -92,11 +94,13 @@ export PIPI_BROADCAST=192.168.77.255
 export MAC_RESULTS_DIR="$HOME/Intelligent-Scrapping/resultats"
 ```
 
-Sur chaque machine, `PIPI_PORT` règle le port d’annonce et d’écoute (par défaut `45875`), `PIPI_LISTEN_PORT` peut remplacer seulement le port d’écoute, `PIPI_BROADCAST` choisit l’adresse de diffusion, `PIPI_CLUSTER` choisit le nom du groupe et `PIPI_DIR` déplace les fichiers d’identité/registre. Le port et le groupe doivent correspondre des deux côtés.
+Les paramètres PIPI communs aux deux machines sont `PIPI_PORT` (par défaut `45875`), `PIPI_BROADCAST` et `PIPI_CLUSTER`; leurs valeurs doivent correspondre. `PIPI_LISTEN_PORT` peut différer par machine si les ports d’écoute doivent être séparés. `PIPI_DIR` est un chemin local à chaque machine, absolu ou relatif à la racine du dépôt; il n’est jamais transmis par SSH.
 
-Sur le Pi, les variables `SCRAPPING_MAC_USER`, `SCRAPPING_SSH_PORT` et `SCRAPPING_DEST` configurent le compte cible, le port SSH et le répertoire de réception du Mac. Les variables doivent être disponibles dans le shell qui exécute `pi.bash`; `SCRAPPING_DEST` doit être un chemin distant simple sans espaces ni caractères spéciaux.
+Les paramètres propres au Mac sont `PI_IP`, `PI_USER`, `PI_SSH_PORT`, `PI_PROJECT_DIR` et `MAC_RESULTS_DIR`. Le chemin `PI_PROJECT_DIR` est interprété sous le dossier personnel du compte Pi. `MAC_RESULTS_DIR` est le chemin local que le Mac ouvre à la fin.
 
-Le modèle [`config.example.env`](config.example.env) répertorie les valeurs par défaut. Il n’est pas chargé automatiquement. Copiez-le vers `config.local.env`, adaptez-le, puis exportez les variables du fichier dans le terminal approprié :
+Les paramètres propres au Pi sont `SCRAPPING_MAC_USER`, `SCRAPPING_SSH_PORT` et `SCRAPPING_DEST`; ils règlent le compte SSH vers le Mac, le port et le chemin distant de réception. `SCRAPPING_DEST` et `MAC_RESULTS_DIR` doivent désigner le même dossier de résultats, exprimé selon le système de chaque machine. Le chemin distant doit être simple, sans espaces ni caractères spéciaux. `PI_USER`/`PI_SSH_PORT` configurent le SSH Mac vers Pi; les variables `SCRAPPING_*` configurent le SSH/SCP Pi vers Mac.
+
+Le modèle [`config.example.env`](config.example.env) répertorie les valeurs par défaut. Copiez-le vers un `config.local.env` sur chaque machine et adaptez les paramètres PIPI communs. Sur le Mac, exportez le fichier avant le lancement :
 
 ```bash
 cp config.example.env config.local.env
@@ -106,7 +110,7 @@ source config.local.env
 set +a
 ```
 
-Sourcez le fichier sur chaque machine où ses variables doivent être disponibles. Ne mettez jamais de mot de passe, clé privée ou jeton dans ce fichier.
+Sur le Pi, `pi.bash` charge et exporte automatiquement son fichier `config.local.env`, même quand il est lancé par SSH non interactif. Le fichier local du Pi peut contenir ses propres valeurs pour `PIPI_DIR` et `SCRAPPING_*`; ces paramètres locaux, ainsi que `MAC_RESULTS_DIR`, ne sont pas envoyés dans la commande SSH. Les fichiers réels sont ignorés par Git. Ne mettez jamais de mot de passe, clé privée ou jeton dans ce fichier.
 
 ## Exécution distribuée
 
@@ -134,7 +138,7 @@ bash tests/local/run.sh all
 bash tests/local/run.sh benchmark
 ```
 
-`all` exécute la réussite puis les scénarios d’erreur attendus. `benchmark` répète cinq fois le pipeline local. Le banc utilise de vraies annonces UDP sur la boucle locale, mais remplace le transfert par une copie locale. Ces tests ne valident ni SSH/SCP entre les deux machines ni le Raspberry Pi. Les commandes et limites sont décrites dans [tests-locaux](docs/scripts/tests-locaux.md).
+`all` exécute la réussite puis les scénarios d’erreur attendus, dont un essai ciblé de `PIPI_DIR` hors du dépôt. `benchmark` répète cinq fois le pipeline local. Le banc utilise de vraies annonces UDP sur la boucle locale, mais remplace le transfert par une copie locale. Ces tests ne valident ni SSH/SCP entre les deux machines ni le Raspberry Pi. Les commandes et limites sont décrites dans [tests-locaux](docs/scripts/tests-locaux.md).
 
 ## Validation de la présentation et état de cette branche
 
@@ -157,7 +161,7 @@ Matisse Rhéaume-Viale a principalement réalisé les scripts Bash, l’orchestr
 
 ## Licence
 
-Le dépôt est distribué sous licence MIT; consultez [LICENSE](LICENSE) pour le texte complet.
+Notre travail original est distribué conjointement par Matisse Rhéaume-Viale et Faïçal Olaladé Agnila Akibou sous licence MIT; consultez [LICENSE](LICENSE). Les fiches techniques, pages de référence et autres documents de tiers conservent leurs licences et droits respectifs.
 
 ## Documentation détaillée
 

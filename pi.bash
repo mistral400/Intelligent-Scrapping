@@ -7,8 +7,25 @@ cd "$BASE_DIR"
 
 source echo/echo.sh
 
+# La configuration propre au Pi est chargée ici, y compris en SSH non interactif.
+if [ -f "$BASE_DIR/config.local.env" ]; then
+    set -a
+    source "$BASE_DIR/config.local.env"
+    set +a
+fi
+
+# Utiliser le venv du dépôt s'il existe; garder Python système comme solution de repli.
+if [ -x "$BASE_DIR/.venv/bin/python3" ]; then
+    PATH="$BASE_DIR/.venv/bin:$PATH"
+    export PATH
+fi
+
 BROADCAST="${PIPI_BROADCAST:-192.168.77.255}"
 PIPI_REGISTRY_DIR="${PIPI_DIR:-$BASE_DIR}"
+case "$PIPI_REGISTRY_DIR" in
+    /*) ;;
+    *) PIPI_REGISTRY_DIR="$BASE_DIR/$PIPI_REGISTRY_DIR" ;;
+esac
 PIPI_PID=""
 
 cleanup() {

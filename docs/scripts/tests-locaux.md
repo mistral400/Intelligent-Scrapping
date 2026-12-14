@@ -14,6 +14,7 @@ bash tests/local/run.sh corruption
 bash tests/local/run.sh transfert-echec
 bash tests/local/run.sh noeud-indisponible
 bash tests/local/run.sh dependance-manquante
+bash tests/local/run.sh pipi-dir
 bash tests/local/run.sh benchmark
 bash tests/local/run.sh all
 ```
@@ -27,8 +28,9 @@ On peut ajouter `--keep` en second argument pour conserver les journaux temporai
 | `transfert-echec` | Dirige la copie de test vers `/dev/null/impossible`. | Le pipeline retourne une erreur de copie et n’atteint pas l’étape 8. | Teste l’échec du `cp` local, pas une panne SCP. |
 | `noeud-indisponible` | Arrête le service receiver isolé, attend l’expiration PIPI, puis relance le contrôle. | Le pipeline rejette le réseau sans le deuxième rôle. | L’arrêt est simulé entre deux processus locaux. |
 | `dependance-manquante` | Place un faux `python3` qui retourne immédiatement une erreur avant les outils réels. | Le contrôle des dépendances détecte une dépendance manquante. | Ne désinstalle ni ne change Python sur l’hôte. |
+| `pipi-dir` | Place les deux registres hors des racines de projet, vérifie `pi.bash`, puis exécute le pipeline et le transfert local. | Le lanceur, le pipeline et `script/transfert.sh` trouvent le registre dans le chemin personnalisé. | Le transfert demeure une copie locale; ce scénario ne valide pas SSH/SCP physique. |
 | `benchmark` | Répète cinq fois le pipeline complet dans le bac à sable. | Les cinq exécutions doivent réussir; les durées sont affichées par le pipeline. | Inclut le réseau/source et la copie locale; ne mesure pas isolément une optimisation ni SSH/SCP. |
-| `all` | Enchaîne la réussite normale puis corruption, transfert impossible, rôle absent et dépendance manquante. | Chaque erreur attendue doit être reconnue par le texte et le code de retour; les contrôles doivent empêcher la suite inappropriée. | N’inclut pas `benchmark`; le pipeline normal utilise encore la source web. |
+| `all` | Enchaîne la découverte avec répertoires PIPI personnalisés, le lanceur Pi, la réussite normale puis corruption, transfert impossible, rôle absent et dépendance manquante. | Le chemin PIPI personnalisé est utilisé de bout en bout et chaque erreur attendue est reconnue. | N’inclut pas `benchmark`; le pipeline normal utilise encore la source web. |
 
 Le script exige Python avec OpenSSL 1.1.1 ou plus récent pour installer les dépendances via pip. `SCRAPPING_TEST_PYTHON` peut sélectionner explicitement un interpréteur. Sans cette variable, le script cherche aussi `/opt/homebrew/bin/python3` sur macOS. Il n’installe rien dans l’environnement Python du projet ou du système : le venv est dans le dossier temporaire.
 

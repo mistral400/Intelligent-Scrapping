@@ -23,7 +23,10 @@ sys.path.insert(0, str(Path(sys.argv[1]) / "echo"))
 import echo
 
 ROLES = ("receiver", "scraping")
-BASE = Path(os.environ.get("PIPI_DIR", sys.argv[1])).resolve()
+BASE = Path(os.environ.get("PIPI_DIR", sys.argv[1]))
+if not BASE.is_absolute():
+    BASE = Path(sys.argv[1]) / BASE
+BASE = BASE.resolve()
 parser = argparse.ArgumentParser(description="Discovery and registration of a Mac and a Raspberry Pi on a trusted LAN")
 parser.add_argument("role", nargs="?", choices=(*ROLES, "ia"), help="Role of this machine; saved locally")
 parser.add_argument("--port", type=int, default=os.environ.get("PIPI_PORT", "45875"))

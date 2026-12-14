@@ -4,9 +4,11 @@
 
 ## Prérequis et configuration
 
-Le Pi doit disposer de Bash, Python 3, `ping`, `ssh`, `scp`, `stat`, `shasum` ou `sha256sum`, des dépendances de `requirements.txt` et d’une connexion au Mac. Les variables `PIPI_BROADCAST`, `PIPI_PORT`, `PIPI_LISTEN_PORT`, `PIPI_CLUSTER` et `PIPI_DIR` sont lues par le service PIPI selon les valeurs configurées dans `script.sh`. `PIPI_BROADCAST` vaut `192.168.77.255` par défaut dans ce lanceur.
+Le Pi doit disposer de Bash, Python 3.9 ou plus récent, `ping`, `ssh`, `scp`, `stat`, `shasum` ou `sha256sum`, les dépendances de `requirements.txt` et une connexion au Mac. Lorsqu’il existe, `.venv/bin/python3` est automatiquement placé en tête du `PATH`; sinon, le lanceur conserve l’interpréteur Python déjà disponible dans le système. Le fichier local `config.local.env` est chargé et exporté par `pi.bash`, y compris lors d’un lancement SSH non interactif.
 
-Pour SSH/SCP vers le Mac, `SCRAPPING_MAC_USER` choisit le compte (par défaut `matisserheaume-viale`), `SCRAPPING_SSH_PORT` le port (par défaut `22`) et `SCRAPPING_DEST` le dossier distant (par défaut `~/Intelligent-Scrapping/resultats/`). Il faut que ces variables soient présentes dans l’environnement du processus Pi. Le code exige un chemin destination sans espaces ni caractères autres que lettres, chiffres, `_`, `.`, `/`, `~` et `-`.
+Les variables PIPI `PIPI_BROADCAST`, `PIPI_PORT`, `PIPI_LISTEN_PORT`, `PIPI_CLUSTER` et `PIPI_DIR` sont configurées localement dans `config.local.env`. Les valeurs réseau communes doivent correspondre au Mac; `PIPI_DIR` peut être différent sur chaque machine et n’est pas transmis par SSH.
+
+Pour SSH/SCP vers le Mac, `SCRAPPING_MAC_USER` choisit le compte (par défaut `matisserheaume-viale`), `SCRAPPING_SSH_PORT` le port (par défaut `22`) et `SCRAPPING_DEST` le dossier distant (par défaut `~/Intelligent-Scrapping/resultats/`). Ce chemin doit correspondre au dossier local `MAC_RESULTS_DIR` du Mac; il n’est pas transmis depuis le Mac. Le code exige un chemin destination sans espaces ni caractères autres que lettres, chiffres, `_`, `.`, `/`, `~` et `-`.
 
 ## Ordre d’exécution et processus
 
