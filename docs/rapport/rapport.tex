@@ -105,7 +105,9 @@ Le Raspberry Pi 5 sous Raspberry Pi OS ARM64 exécute le scraping et le pipeline
 \end{center}
 
 \subsection{Programme d'extraction Python}
-Nous envoyons les requêtes avec \texttt{requests} et analysons les pages avec BeautifulSoup et \texttt{html5lib}. Deux groupes de threads exécutent séparément l'extraction des caractéristiques et le téléchargement des fiches. Un verrou protège la liste partagée, puis \texttt{join()} attend la fin des threads. Pour trouver le PDF, nous lisons \texttt{previewPdfUrl} dans le JSON \texttt{\_\_NEXT\_DATA\_\_}; son contenu est téléchargé par blocs de 8192 octets. \texttt{openpyxl} crée et met en forme \texttt{Composanto.xlsx}, puis ajuste la largeur des colonnes.
+Le programme main.py automatise la collecte d'informations techniques et le téléchargement de fiches techniques (PDF) pour des composants électroniques à partir d'une liste d'URLs fournie dans liens.txt (catalogue LCSC). Les données extraites sont centralisées dans un classeur Excel structuré (Bom.xlsx), tandis que les PDF sont enregistrés dans un dossier dédié (PDF/).
+L'architecture repose sur une boucle principale qui lit les liens, effectue les requêtes HTTP (requests) avec un en-tête navigateur trompeur (User-Agent), analyse le DOM (BeautifulSoup avec le parseur html5lib) et délègue le traitement lourd ou réseau à des fils d'exécution (threading.Thread).
+
 
 \subsection{Pipeline de traitement}
 Le pipeline comporte huit étapes :\par\smallskip
@@ -163,10 +165,14 @@ Limite des tests & Le transfert local est une copie; ni le réseau physique, ni 
 \end{tabular}
 \end{center}
 
+\section{Difficultés rencontrées et solutions mises en œuvre}
+Concurrence et synchronisation : l'ajout concurrent de résultats dans une liste partagée et la multiplication des requêtes ont été sécurisés par threading.Lock() et threading.Semaphore(3), avec synchronisation par .join() avant la création du fichier Excel.
+Extraction des liens PDF : la page intermédiaire LCSC exposant l'URL du PDF via les données Next.js, l'analyse de #__NEXT_DATA__ a permis d'obtenir previewPdfUrl de manière fiable et de télécharger les fichiers volumineux sans surcharge mémoire..
+
 \section{Limites et améliorations futures}
 
 \subsection{Limites du scraper}
-La variable globale \texttt{url}, utilisée par un worker PDF, peut changer pendant l'exécution de plusieurs threads. La gestion des erreurs réseau et JSON reste partielle; certaines requêtes de pages n'ont pas de délai d'attente explicite et les sélecteurs dépendent de la structure HTML de LCSC. Nous pourrions passer l'URL directement à chaque tâche, compléter les délais et les reprises, puis tester les changements de structure du site.
+La variable globale \texttt{url}, utilisée par un worker PDF, peut changer pendant l'exécution de plusieurs threads. La gestion des erreurs réseau et JSON reste partielle; certaines requêtes de pages n'ont pas de délai d'attente explicite et les sélecteurs dépendent de la structure HTML de LCSC. Nous pourrions passer l'URL directement à chaque tâche, compléter les délais et les reprises, puis tester les changements de structure du site. Ajouter des blocs try / except autour des requêtes et du parsing JSON éviterait qu'un composant manquant ou une erreur réseau n'interrompe un thread.
 
 \subsection{État de développement d'ECHO}
 ECHO est une bibliothèque développée par Matisse afin de standardiser les affichages dans le terminal, notamment les messages d'information, les avertissements, les erreurs, les couleurs et les animations de progression.
