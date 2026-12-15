@@ -139,7 +139,7 @@ Chaque exécution crée un identifiant horodaté et un journal `logs/<identifian
 
 Lors de notre présentation à l’enseignante, nous avons validé physiquement sur le Raspberry Pi 5 sous Raspberry Pi OS ARM64 la communication Ethernet avec le MacBook Pro, la découverte PIPI par UDP, le lancement distant par SSH, le transfert SCP, le pipeline complet et la vérification SHA-256 des fichiers reçus. La démonstration a fonctionné.
 
-Avant le retrait des scénarios de test locaux, `pipi-dir` et `all` ont réussi sur macOS Apple Silicon. Ils utilisaient des annonces UDP sur la boucle locale et une copie pour simuler le transfert; ils ne validaient ni SSH/SCP réel ni le Raspberry Pi. Ces scripts ne sont plus inclus dans le dépôt.
+Avant le retrait des scénarios de test locaux, `pipi-dir` et `all` ont réussi sur macOS Apple Silicon. Ils utilisaient des annonces UDP sur la boucle locale et une copie pour simuler le transfert; ils ne validaient ni SSH/SCP réel ni le Raspberry Pi. Ces scripts ne sont plus inclus dans le dépôt en raisons de leur qualité de code.
 
 ## Limites connues
 
@@ -154,9 +154,6 @@ Avant le retrait des scénarios de test locaux, `pipi-dir` et `all` ont réussi 
 
 Matisse Rhéaume-Viale a principalement réalisé les scripts Bash, l’orchestration Linux/macOS, les communications entre machines, PIPI, ECHO et le pipeline de traitement/validation. Faïçal Olaladé Agnila Akibou a principalement réalisé le programme Python d’extraction, l’extraction des données, le téléchargement des fiches techniques et la génération du classeur. Nous avons utilisé Git et GitHub pour collaborer et conserver l’historique. Les attributions incertaines des fichiers historiques ne sont pas déduites de leur seul contenu.
 
-## Licence
-
-Notre travail original est distribué conjointement par Matisse Rhéaume-Viale et Faïçal Olaladé Agnila Akibou sous licence MIT; consultez [LICENSE](LICENSE). Les fiches techniques, pages de référence et autres documents de tiers conservent leurs licences et droits respectifs.
 
 ## Documentation détaillée
 
