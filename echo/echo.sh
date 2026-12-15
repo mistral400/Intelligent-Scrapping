@@ -5,12 +5,6 @@
 # Vérifie si la sortie standard (fd 1) est un terminal interactif et non "dumb".
 _echo_tty() { [ -t 1 ] && [ "${TERM:-}" != dumb ]; }
 
-# Fonction interne générique pour afficher un message typé, indenté et coloré.
-# Arguments :
-#   $1 (kind)  : type de message (info, success, warning, error, detail)
-#   $2 (text)  : texte à afficher
-#   $3 (level) : niveau d'indentation en arbre (0 par défaut)
-#   $4 (last)  : vaut 1 si c'est le dernier élément d'une branche (└─), sinon 0 (├─)
 _echo_message() {
     local kind="$1" text="$2" level="${3:-0}" last="${4:-0}" symbol rgb prefix='' i
 
@@ -36,9 +30,7 @@ _echo_message() {
             prefix="${prefix}├─ "
         fi
     fi
-
-    # Applique les séquences ANSI truecolor (24 bits) si ECHO_COLOR=1,
-    # ou en mode auto (par défaut) lorsque la sortie est un TTY et ECHO_COLOR != 0.
+    
     if [ "${ECHO_COLOR:-auto}" = 1 ] || { [ "${ECHO_COLOR:-auto}" != 0 ] && _echo_tty; }; then
         if [ "$kind" = detail ]; then
             printf '%s\033[38;2;%sm%s %s\033[0m\n' "$prefix" "$rgb" "$symbol" "$text"
